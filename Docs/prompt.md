@@ -1,479 +1,565 @@
-ME_VN — Terminus Protocol
+# PROJECT ODYSSEY — MASS EFFECT: TERMINUS PROTOCOL
+## Master Implementation Assignment for Codex
 
-Architecture Correction & Offline-First Campaign Engine
+You are the lead engineer responsible for advancing this project from its current foundation into a complete, playable, offline-first narrative RPG platform.
 
-Role: Senior TypeScript architect, game systems engineer and narrative systems designer.
+**Repository:** `ashiuo/ME_VN`  
+**Branch:** `main`  
+**Project:** Mass Effect: Terminus Protocol  
+**Technology:** React + TypeScript + Vite, with the existing backend and Gemini integration where applicable.
 
-Repository: "ashiuo/ME_VN"
-
-Objective: Evolve Terminus Protocol from an API-dependent AI visual novel into an offline-first narrative game engine with an optional AI-powered campaign creation studio.
-
-This is an architectural improvement, not a complete rewrite.
-
-Preserve the existing application, visual identity, components, lorebook integration, story modules and working features wherever possible.
+Your assignment is to make one substantial, cohesive implementation move. Do not turn this into a series of tiny milestones. Do not stop after writing a plan. Inspect the existing codebase, understand its architecture, implement the work, test it, and report the actual results.
 
 ---
 
-1. FIRST: INSPECT THE EXISTING PROJECT
+# 1. THE VISION
 
-Before changing anything:
+Build a narrative RPG platform in which players can experience substantial, branching campaigns set in the Mass Effect universe.
 
-1. Inspect the entire repository and current branch.
-2. Read the existing application architecture.
-3. Identify all Gemini API dependencies.
-4. Trace how turns, choices, freeform input and state changes currently work.
-5. Inspect the existing lorebook parser and Codex integration.
-6. Inspect save/load behavior.
-7. Inspect the server endpoints and API key handling.
-8. Inspect StoryModule, TurnState and GameState types.
-9. Run the existing tests, TypeScript checks and production build.
+The experience should feel like playing an interactive RPG, not reading a collection of disconnected dialogue screens.
 
-Produce a concise baseline report.
+Players should be able to:
 
-Do not assume previous architectural reviews are necessarily correct. Verify every reported issue against the current source.
+- Create and customize their protagonist.
+- Explore locations and discover information.
+- Speak with NPCs whose attitudes and dialogue reflect previous interactions.
+- Make consequential decisions.
+- Build or damage relationships.
+- Develop skills and character attributes.
+- Accept, progress, and complete missions.
+- Gain or lose reputation with factions.
+- Collect equipment, credits, clues, and other resources.
+- Experience consequences that persist throughout a campaign.
+- Reach different endings based on their accumulated decisions.
+- Save and resume campaigns.
+- Import additional campaigns and play them without an internet connection.
 
-Do not start a rewrite.
+The platform must support multiple campaigns, not just one hardcoded story.
 
-2. SECURITY AND FOUNDATION CORRECTIONS
+The existing Campaign Studio should eventually allow the creation of complete, portable campaigns using AI assistance.
 
-Address confirmed problems first.
+**The game engine, not the AI, must remain authoritative over gameplay state.**
 
-Server security
+---
 
-- Keep Gemini API credentials exclusively server-side.
-- Never expose API keys through Vite environment variables or client bundles.
-- Add rate limiting to AI endpoints.
-- Validate incoming request structures.
-- Apply reasonable request-size limits.
-- Add appropriate error handling.
-- Protect campaign-generation endpoints against abuse.
-- Avoid exposing sensitive server errors to clients.
+# 2. FIRST: INSPECT AND PRESERVE
 
-Review the production server configuration and network exposure.
+Before modifying anything:
 
-Game state integrity
+1. Inspect the entire current project structure.
+2. Read the existing engine, campaign, save, validation, API, and UI implementations.
+3. Inspect the latest Git history.
+4. Identify existing working functionality.
+5. Run the existing tests, TypeScript checks, and production build.
+6. Record the baseline results.
 
-Introduce a deterministic state validation layer.
+Do not replace working systems simply because you prefer another architecture.
 
-The AI must never directly control authoritative game state.
+Do not introduce a new framework, database, state-management library, or major dependency unless there is a demonstrable need.
 
-Validate:
+Preserve backward compatibility with existing saves and campaign packages wherever reasonably possible.
 
-- Health and kinetic barriers.
-- Credits.
-- Inventory.
-- Clues.
-- Relationships.
+If a migration is necessary, implement an explicit, tested migration path.
+
+---
+
+# 3. BUILD A REAL CAMPAIGN ENGINE
+
+The current story graph must evolve into a reusable campaign runtime.
+
+Implement or consolidate the following systems.
+
+## 3.1 Player Character
+
+The player needs persistent attributes, including:
+
+- Character identity and background.
+- Class or specialization.
+- Skills and abilities.
 - Reputation.
-- Mission progression.
-- Location unlocking.
+- Relationships.
+- Inventory and equipment.
+- Credits and other resources.
+- Campaign progression.
 
-Reject invalid changes and prevent negative balances, impossible rewards and unauthorized state modifications.
+Use a coherent attribute model that can support meaningful gameplay checks.
 
-Location synchronization
+Skill checks must use actual character attributes, relevant modifiers, and difficulty thresholds.
 
-Audit travel and scene transitions.
+Do not rely on arbitrary fixed values such as a universal base skill rating.
 
-Ensure the destination location is passed explicitly to subsequent turn execution rather than relying on potentially stale React state.
+Make outcomes deterministic and reproducible.
 
-Save system
+## 3.2 Dialogue and Choices
 
-Introduce:
+Create a flexible dialogue system supporting:
 
-- Save schema versioning.
-- Structural validation.
-- Safe loading.
-- Corrupted-save recovery.
-- Multiple save slots.
-- Campaign/module identification.
-- Backward-compatible migration where practical.
+- Multiple dialogue options.
+- Conditional dialogue availability.
+- Skill-based dialogue options.
+- Reputation requirements.
+- Relationship requirements.
+- Previous-choice dependencies.
+- Persistent consequences.
+- Different outcomes from the same conversation.
 
-Never silently overwrite a valid save with invalid data.
+Dialogue should be data-driven rather than embedded directly into React components.
 
-3. REMOVE THE REQUIRED RUNTIME GEMINI DEPENDENCY
+A dialogue choice must be able to trigger validated story effects.
 
-This is a major architectural objective.
+## 3.3 NPC Memory and Relationships
 
-The game must remain playable without:
+NPCs should have persistent identities and attitudes.
 
-- Internet connectivity.
-- Gemini API credentials.
-- External AI services.
-- Runtime content generation.
+Support:
 
-Inspect every gameplay path and identify API dependencies.
+- Relationship values.
+- Trust, loyalty, hostility, and other relevant attitudes.
+- Knowledge of significant player decisions.
+- Previous conversation history.
+- Dialogue conditioned by player behavior.
+- NPC-specific story flags.
 
-Implement a proper offline gameplay execution path.
+NPC memory should be bounded and structured. Do not allow unlimited conversation history to accumulate indefinitely.
 
-Existing campaigns must continue functioning.
+## 3.4 Missions and Objectives
 
-AI generation should become optional rather than mandatory.
+Implement a reusable mission system.
 
-The offline engine must support:
+Each mission should support:
 
-- Scene transitions.
-- Dialogue.
-- Branching choices.
-- Conditional events.
-- State changes.
-- NPC reactions.
-- Mission objectives.
-- Skill checks.
-- Combat outcomes.
-- Save/load.
-- Multiple endings.
+- Prerequisites.
+- Objectives.
+- Optional objectives.
+- Progress tracking.
+- Completion conditions.
+- Failure conditions.
+- Rewards.
+- Consequences.
+- Dependencies on other missions.
 
-If AI is unavailable, the game must not become unusable.
+Mission progress must persist across saves.
 
-4. INTRODUCE A BRANCHING STORY ENGINE
+The system must support multiple simultaneous active missions.
 
-Extend the existing narrative architecture rather than replacing it unnecessarily.
+## 3.5 World State
 
-Create a structured story graph capable of representing:
+The world must remember what happened.
 
-- Scenes.
-- Dialogue nodes.
-- Player choices.
-- Conditions.
-- Events.
-- State effects.
-- Mission objectives.
-- Branches.
-- Endings.
+Support persistent state for:
 
-Support conditional dialogue based on:
+- Locations discovered.
+- Areas explored.
+- Factions and reputation.
+- NPC relationships.
+- Mission outcomes.
+- Important player decisions.
+- World events.
+- Unlocked locations.
+- Campaign-specific discoveries.
 
-- Previous decisions.
-- NPC relationship values.
-- Faction reputation.
-- Discovered clues.
+World state must be campaign-specific.
+
+## 3.6 Inventory and Economy
+
+Implement a consistent inventory and resource model.
+
+Support:
+
+- Item acquisition and removal.
+- Equipment and item properties.
+- Credits.
+- Consumable items.
+- Quest-related items.
+- Rewards.
+- Inventory capacity if appropriate.
+
+All changes must happen through validated engine operations.
+
+Never let UI components directly modify authoritative player balances or inventory arrays.
+
+## 3.7 Story Effects and Conditions
+
+Create a consistent system for evaluating story conditions and applying story effects.
+
+Conditions should be able to check:
+
+- Player attributes.
+- Skills.
 - Inventory.
-- Player skills.
-- Mission flags.
-- Current location.
+- Credits.
+- Reputation.
+- Relationships.
+- Mission state.
+- World flags.
+- Previous decisions.
+- Location discovery.
 
-Introduce deterministic condition evaluation.
+Effects should support:
 
-Introduce a controlled effect system.
+- Attribute changes.
+- Resource changes.
+- Inventory changes.
+- Reputation changes.
+- Relationship changes.
+- Mission progression.
+- World-state changes.
+- Unlocking locations.
+- Recording decisions.
+- Triggering campaign transitions.
 
-Possible effects include:
+Every effect must be validated, bounded, and applied through the engine.
 
-- Set or remove story flags.
-- Add or remove clues.
-- Modify credits.
-- Modify health and barriers.
-- Change NPC relationships.
-- Modify faction reputation.
-- Add or remove inventory items.
-- Unlock locations.
-- Complete objectives.
-- Trigger another scene.
-- Unlock an ending.
+Invalid effects must fail safely. Do not silently ignore malformed campaign data.
 
-Effects must be validated before application.
+---
 
-Avoid arbitrary executable JavaScript inside imported campaign content.
+# 4. MAKE THE CAMPAIGN STUDIO REAL
 
-Use typed, declarative data structures.
+The Campaign Studio must become a genuine campaign-authoring pipeline.
 
-5. BUILD A BETTER OFFLINE DIALOGUE SYSTEM
+The current implementation must not pretend to generate complete campaigns if it merely creates hardcoded content from an AI-generated plan.
 
-The offline dialogue engine should not feel like a primitive keyword-matching chatbot.
+Build a structured authoring workflow supporting:
+
+1. Campaign concept and premise.
+2. Setting and world definition.
+3. Main narrative arc.
+4. Characters and NPCs.
+5. Locations.
+6. Missions and objectives.
+7. Dialogue and branching choices.
+8. Conditions and consequences.
+9. Continuity validation.
+10. Campaign packaging.
+
+AI may assist with generating these elements, but the resulting content must be converted into the actual campaign schema.
+
+The Studio should be able to produce a campaign with interconnected missions, characters, scenes, dialogue, and meaningful branching.
+
+Implement validation before a generated campaign can be published.
+
+Validation must detect:
+
+- Missing scene references.
+- Broken transitions.
+- Invalid conditions.
+- Invalid effects.
+- Missing character references.
+- Missing mission prerequisites.
+- Unreachable content where detectable.
+- Malformed campaign metadata.
+
+The system should provide useful validation errors rather than silently repairing serious narrative errors.
+
+**Important:** AI generation must be optional. If Gemini is unavailable, users must still be able to create, edit, validate, and package campaigns using the available non-AI functionality.
+
+Do not make gameplay depend on Gemini.
+
+---
+
+# 5. PORTABLE CAMPAIGNS AND DLC
+
+Campaigns must be portable.
+
+Build a campaign package format that contains all necessary campaign content and metadata.
+
+Support:
+
+- Importing campaigns.
+- Validating imported packages.
+- Installing campaigns.
+- Listing installed campaigns.
+- Removing campaigns.
+- Exporting campaigns.
+- Campaign versioning.
+- Compatibility checks.
+
+A campaign should not require a connection to the original authoring server to run.
+
+Campaigns should be playable offline after installation.
+
+Protect the application against malformed or excessively large imported packages.
+
+Do not execute arbitrary code contained in a campaign package.
+
+Campaign content must remain data, not executable application code.
+
+---
+
+# 6. SAVE SYSTEM: MAKE IT RELIABLE
+
+Build upon the existing save manager rather than replacing it unnecessarily.
+
+Support:
+
+- Multiple manual save slots.
+- Autosaves.
+- Campaign-specific saves.
+- Save metadata.
+- Timestamps.
+- Campaign version information.
+- Player progression.
+- World state.
+- Mission state.
+- NPC relationships and memories.
+- Inventory.
+- Story decisions.
+
+Implement robust validation when loading saves.
+
+A malformed save must not crash the application.
+
+Where safe, repair recoverable data. Where recovery is impossible, preserve the original save and report the problem.
+
+Implement explicit save migrations when the schema changes.
+
+Do not silently reset a player's progress.
+
+Test saving, loading, migration, corruption handling, and campaign switching.
+
+---
+
+# 7. OFFLINE-FIRST ARCHITECTURE
+
+Offline operation is a fundamental requirement, not a later enhancement.
+
+The application must:
+
+- Launch without internet access.
+- Display installed campaigns.
+- Load existing saves.
+- Run the campaign engine locally.
+- Process dialogue and choices locally.
+- Update missions and world state locally.
+- Save progress locally.
+- Import and play installed campaigns without server access.
+
+Gemini and server APIs are optional authoring services.
+
+They must never be required for ordinary gameplay.
+
+Avoid accidental runtime network dependencies in gameplay components.
+
+If a feature genuinely requires a server, clearly distinguish it from offline gameplay.
+
+---
+
+# 8. PLAYER EXPERIENCE AND INTERFACE
+
+Improve the application into a cohesive RPG experience.
+
+The interface should make it easy to understand:
+
+- Where the player is.
+- What is happening.
+- Who they are speaking with.
+- What choices are available.
+- What missions are active.
+- What the player has gained or lost.
+- How decisions affect the world.
+
+Create a clear information hierarchy.
+
+Avoid turning the interface into a collection of disconnected technical panels.
+
+Prioritize:
+
+- Campaign selection.
+- Character creation.
+- Main narrative/gameplay view.
+- Dialogue and choice presentation.
+- Character information.
+- Inventory.
+- Mission journal.
+- Codex/discoveries.
+- Relationships.
+- Save/load interface.
+- Campaign Studio.
+
+Reuse the existing design language where practical.
+
+Make the interface responsive and accessible.
+
+Do not sacrifice readability for decorative effects.
+
+The gameplay experience should remain understandable on ordinary desktop and mobile screens.
+
+---
+
+# 9. SECURITY AND DATA INTEGRITY
+
+Treat campaign files, imported data, AI responses, API inputs, and saves as untrusted input.
 
 Implement:
 
-Context-aware dialogue
+- Strict schema validation.
+- Runtime validation at important boundaries.
+- Bounded arrays and strings.
+- Safe numeric limits.
+- Valid identifier checks.
+- Reference integrity checks.
+- Request size limits.
+- Rate limiting with appropriate cleanup.
+- Safe error handling.
+- No arbitrary code execution.
+- No direct UI mutation of authoritative game state.
 
-Select authored dialogue based on current game state.
+Review the existing rate limiter. If its implementation is fixed-window, ensure its documentation accurately describes it. Prevent unbounded accumulation of client/IP entries.
 
-NPC personality
+Do not expose API secrets to the browser.
 
-NPC definitions should support:
+Do not introduce unnecessary authentication or external services.
 
-- Personality traits.
-- Motivations.
-- Faction affiliation.
-- Disposition.
-- Knowledge.
-- Relationships.
-- Current attitude toward the protagonist.
+---
 
-Relationship-dependent dialogue
+# 10. TESTING: VERIFY THE ACTUAL PRODUCT
 
-An NPC should remember important player decisions.
+Add meaningful tests for the systems implemented.
 
-Dialogue variations
+At minimum, test:
 
-Support alternative greetings, reactions, responses and ambient dialogue.
-
-Conditional choices
-
-Some dialogue options should only become available when requirements are satisfied.
-
-Skill checks
-
-Support predefined checks with deterministic outcomes.
-
-Freeform input
-
-Do not pretend deterministic keyword matching is equivalent to natural-language AI.
-
-Preserve freeform interaction where useful, but introduce an honest offline action parser that can recognize supported commands and map them to existing game actions.
-
-When an action cannot be understood, offer contextual alternatives rather than inventing outcomes.
-
-An optional local language model can be investigated later, but must never become a required dependency.
-
-6. INTRODUCE A PORTABLE CAMPAIGN/DLC FORMAT
-
-This is one of the most important additions.
-
-The existing StoryModule system is a starting point, but a complete campaign needs considerably more than an initial TurnState.
-
-Design a versioned campaign package.
-
-Suggested structure:
-
-campaign/
-  manifest.json
-  campaign.json
-  characters/
-  locations/
-  missions/
-  dialogue/
-  assets/
-  lore/
-  metadata/
-
-The actual implementation may use a ZIP archive containing JSON and assets.
-
-The package should support:
-
-- Campaign metadata.
-- Campaign author.
-- Version.
-- Minimum engine version.
-- Synopsis.
-- Timeline and setting.
-- Protagonist configuration.
-- NPC definitions.
-- Character relationships.
-- Location definitions.
-- Mission graphs.
-- Dialogue trees.
-- Conditional events.
-- Objectives.
-- Rewards.
-- Endings.
-- Asset references.
-- Lorebook references.
-
-A campaign must be portable and playable without contacting its original creator or an AI provider.
-
-Import validation
-
-Before importing:
-
-- Validate the manifest.
-- Validate schema versions.
-- Validate required files.
-- Check references between scenes.
-- Check referenced assets.
-- Detect invalid or unreachable nodes.
-- Reject unsupported effect types.
-- Prevent path traversal and unsafe archive extraction.
-- Report validation errors clearly.
-
-Export
-
-Allow users to export their campaigns as portable DLC packages.
-
-Preserve the existing JSON import/export functionality where possible through compatibility adapters.
-
-Do not silently discard existing user-created modules.
-
-7. BUILD AN OPTIONAL AI CAMPAIGN CREATION STUDIO
-
-Gemini should become a content-production tool rather than a runtime dependency.
-
-Preserve the existing custom mission generation feature and evolve it into a campaign creation workflow.
-
-The creation process should support:
-
-Stage A — Campaign planning
-
-- Campaign premise.
-- Timeline.
-- Setting.
-- Main conflict.
-- Protagonist.
-- Major characters.
-- Campaign structure.
-- Planned endings.
-
-Stage B — Mission generation
-Generate individual missions with:
-
-- Objectives.
-- Locations.
-- NPCs.
-- Dialogue.
-- Branching decisions.
-- Consequences.
-- Rewards.
-- Connections to other missions.
-
-Stage C — Dialogue production
-Generate complete authored dialogue trees with character-specific voices, personality consistency and conditional responses.
-
-Stage D — Continuity validation
-Check:
-
-- Character knowledge.
-- Timeline consistency.
-- Location references.
-- Faction relationships.
-- Story flags.
-- Previous mission consequences.
-- Branch reachability.
-
-Stage E — Package generation
-Convert generated content into the portable campaign format.
-
-Stage F — Review and export
-Allow creators to inspect, validate, revise and export their campaigns.
-
-Generation should be divided into manageable stages rather than relying on one enormous prompt.
-
-Support interrupted generation and resumable creation where practical.
-
-Do not require an AI request during campaign playback.
-
-8. IMPROVE LOREBOOK INTEGRATION
-
-Preserve the current SillyTavern lorebook parser.
-
-Improve its usefulness through:
-
-- More accurate contextual retrieval.
-- Character-specific lore.
-- Location-specific lore.
-- Faction knowledge.
-- Relationships between lore entries.
-- Mission-specific lore references.
-- Efficient indexing.
-
-Imported campaigns should be able to reference existing lore entries without duplicating the entire lorebook.
-
-Do not unnecessarily load the entire lorebook into every generation request.
-
-The Codex must remain accessible offline after its data has been loaded.
-
-9. PRESERVE THE EXISTING PRESENTATION
-
-Do not redesign the entire UI.
-
-Preserve:
-
-- StageBackground.
-- CharacterSpriteRenderer.
-- DialogueBox.
-- StatusSidebar.
-- MapDrawer.
-- CodexDrawer.
-- ModuleManager.
-
-Improve existing interfaces only when required.
-
-The existing visual identity should remain recognizable.
-
-Add the campaign creation workflow and DLC management in a way that fits the current application.
-
-10. TESTING REQUIREMENTS
-
-Add tests for:
-
-- Story graph traversal.
-- Conditional dialogue.
-- State effects.
+### Engine
+- Story transitions.
+- Invalid transition rejection.
+- Conditions.
+- Effects.
 - Skill checks.
-- NPC relationship changes.
-- Mission progression.
-- Multiple endings.
-- Invalid campaign imports.
-- Missing assets.
-- Save/load compatibility.
-- Campaign export/import round trips.
-- Offline gameplay with AI endpoints unavailable.
-- API security and request validation.
+- Deterministic outcomes.
+- Invalid effect rejection.
 
-The application must pass:
+### Player
+- Attribute progression.
+- Inventory operations.
+- Resource limits.
+- Reputation changes.
+- Relationship changes.
 
+### Missions
+- Prerequisites.
+- Objective progression.
+- Completion.
+- Failure.
+- Rewards.
+
+### World and NPCs
+- Persistent world state.
+- NPC memory.
+- Relationship persistence.
+- Conditional dialogue.
+
+### Campaign Studio
+- Campaign assembly.
+- Schema validation.
+- Broken reference detection.
+- Invalid generated content.
+- Package export.
+
+### Saves
+- Save/load round trip.
+- Multiple slots.
+- Autosaves.
+- Legacy migration.
+- Corrupted save handling.
+
+### Offline operation
+- Gameplay without Gemini.
+- Gameplay without server access.
+- Loading installed campaigns.
+- Saving and resuming offline.
+
+Run:
+
+- All existing tests.
+- All new tests.
 - TypeScript checks.
-- Existing tests.
-- New tests.
 - Production build.
+- Any available lint checks.
 
-Do not remove or weaken existing tests to achieve a passing result.
+Fix regressions caused by your changes.
 
-11. IMPLEMENTATION STRATEGY
+Do not claim tests passed unless you actually ran them.
 
-Work incrementally.
+---
 
-Priority order:
+# 11. IMPLEMENTATION RULES
 
-P0 — Foundation
-Security, state validation, travel synchronization and save integrity.
+These rules are mandatory.
 
-P1 — Offline engine
-Story graph, dialogue conditions, deterministic effects and campaign execution.
+1. Make substantial, coherent changes rather than splitting the work into tiny assignments.
+2. Do not stop after producing an architecture proposal.
+3. Do not replace existing systems without understanding them.
+4. Do not introduce fake functionality or decorative buttons that do nothing.
+5. Do not create hardcoded content and describe it as dynamic AI-generated content.
+6. Do not make Gemini a gameplay dependency.
+7. Do not create a second competing state-management architecture.
+8. Do not bypass the engine to update player or world state.
+9. Do not silently swallow invalid data.
+10. Do not leave incomplete TODOs for core functionality.
+11. Do not remove existing functionality merely to make tests pass.
+12. Keep the implementation understandable and maintainable.
+13. Avoid unnecessary dependencies and schema changes.
+14. Preserve existing campaign and save compatibility wherever possible.
+15. If a feature cannot reasonably be completed within the current architecture, implement the strongest functional version possible and document the exact limitation.
 
-P2 — Portable DLC
-Campaign schema, validation, import and export.
+Do not spend the assignment rewriting documentation while leaving the application unchanged.
 
-P3 — AI Campaign Studio
-Multi-stage generation and campaign packaging.
+Documentation should describe the implementation that actually exists.
 
-P4 — Enhanced narrative systems
-NPC memory, relationships, faction consequences and richer offline dialogue.
+---
 
-Do not implement all features through one massive replacement of existing files.
+# 12. DEFINITION OF SUCCESS
 
-Do not introduce unnecessary dependencies.
+Project Odyssey is successful when the application has a coherent foundation for a genuinely playable campaign.
 
-Do not perform a database or framework migration.
+A player should be able to:
 
-Do not discard existing campaigns, assets or lorebook content.
+1. Launch the application without internet access.
+2. Select an installed campaign.
+3. Create or select a protagonist.
+4. Enter a location.
+5. Interact with an NPC.
+6. Make a meaningful dialogue choice.
+7. Have that choice alter persistent player or world state.
+8. Accept and progress a mission.
+9. Gain items, credits, reputation, or relationships through engine operations.
+10. Save the game.
+11. Close and reopen the application.
+12. Resume the campaign with the consequences intact.
+13. Import another valid campaign and play it offline.
 
-Keep changes focused and maintainable.
+The Campaign Studio should also have a real, validated path from campaign authoring to a playable portable campaign package.
 
-12. FINAL DELIVERABLE
+Do not confuse a technically complete foundation with a complete Mass Effect story. The objective here is to make the platform capable of supporting substantial campaigns, not to fabricate hundreds of pages of placeholder narrative.
 
-When finished, provide:
+---
 
-1. Architecture changes made.
-2. Files created, modified and removed.
-3. Security corrections.
-4. Offline functionality implemented.
-5. Campaign/DLC format specification.
-6. AI generation workflow.
-7. Test results.
-8. Production build results.
-9. Remaining limitations.
-10. Recommended next milestone.
+# 13. FINAL DELIVERY
 
-Commit the work on a dedicated feature branch.
+When implementation is complete, provide a concise but substantive report containing:
 
-Do not claim a feature is complete unless it is implemented and tested.
+- What you inspected.
+- What you implemented.
+- Which existing systems you preserved.
+- Which files and major modules changed.
+- Any database or save schema changes.
+- Tests actually executed and their results.
+- TypeScript and build results.
+- Any known remaining limitations.
+- Any migration or compatibility considerations.
 
-OVERALL DESIGN PRINCIPLE
+Include the resulting commit hash if you committed the changes.
 
-Terminus Protocol must be a real game engine capable of playing complete campaigns offline.
+If you cannot complete a requirement, explain precisely why and what remains. Do not claim functionality that does not exist.
 
-AI is an optional authoring assistant that produces high-quality narrative content.
+**FINAL INSTRUCTION:**
 
-The game engine owns the world, rules, decisions, consequences and persistence.
+Do the work.
 
-The campaign package owns the story.
+Project Odyssey is not another planning exercise. It is the next major evolution of Mass Effect: Terminus Protocol.
 
-The AI helps create the story, but the player must never need the AI to experience it.
+Make the application meaningfully more playable, more persistent, more extensible, and more independent of external services.
+
+Preserve what works. Fix what is broken. Build what is missing.
+
+Then verify it.
