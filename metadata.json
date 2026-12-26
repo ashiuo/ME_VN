@@ -1,0 +1,6 @@
+{
+  "name": "Mass Effect: Terminus Protocol",
+  "description": "Interactive Mass Effect visual novel powered by SillyTavern lorebook dynamics and Gemini Game Master.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
