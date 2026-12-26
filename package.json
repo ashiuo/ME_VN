@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test test/**/*.test.ts"
+    "test": "tsx --test test/**/*.test.ts",
+    "android:sync": "node scripts/sync-android.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

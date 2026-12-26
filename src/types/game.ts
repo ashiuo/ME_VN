@@ -2,6 +2,116 @@ export type Expression = 'neutral' | 'tense' | 'aiming' | 'suspicious' | 'friend
 export type SpritePosition = 'left' | 'right';
 export type ChoiceAlignment = 'paragon' | 'renegade' | 'investigate' | 'tactical';
 
+export type PlayerSpecies = 'Turian' | 'Quarian' | 'Asari' | 'Salarian' | 'Human' | 'Krogan';
+export type PlayerClass =
+  | 'Detective'
+  | 'Soldier'
+  | 'Infiltrator'
+  | 'Engineer'
+  | 'Sentinel'
+  | 'Adept'
+  | 'Vanguard'
+  | (string & {});
+
+export interface PlayerAttributes {
+  combat: number;     // 1-20
+  tech: number;       // 1-20
+  biotics: number;    // 1-20
+  leadership: number; // 1-20
+  perception: number; // 1-20
+}
+
+export interface PlayerSkills {
+  combat: number;        // 0-100
+  tech: number;          // 0-100
+  charm: number;         // 0-100
+  intimidate: number;    // 0-100
+  investigation: number; // 0-100
+  biotics: number;       // 0-100
+}
+
+export type InventoryCategory = 'weapon' | 'armor' | 'consumable' | 'quest' | 'equipment' | 'intel';
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  category: InventoryCategory;
+  description?: string;
+  quantity: number;
+  equipped?: boolean;
+  slot?: 'weapon' | 'armor' | 'omnitool';
+  effect?: {
+    barriers?: number;
+    health?: number;
+    sidearmHeat?: number;
+  };
+  value?: number;
+}
+
+export interface NpcMemoryEntry {
+  sceneId: string;
+  summary: string;
+  delta?: number;
+}
+
+export interface NpcMemory {
+  npcId: string;
+  relationship: number; // -100 to 100
+  trust: number;        // -100 to 100
+  hostility: number;    // 0 to 100
+  knownDecisions: string[];
+  flags: Record<string, boolean | string | number>;
+  history: NpcMemoryEntry[];
+}
+
+export type MissionStatus = 'available' | 'active' | 'completed' | 'failed';
+export type ObjectiveStatus = 'pending' | 'completed' | 'failed';
+
+export interface MissionProgressState {
+  missionId: string;
+  status: MissionStatus;
+  objectives: Record<string, ObjectiveStatus>;
+  startedAt?: number;
+  resolvedAt?: number;
+}
+
+export interface WorldEventRecord {
+  id: string;
+  summary: string;
+  sceneId?: string;
+}
+
+export interface WorldState {
+  discoveredLocations: string[];
+  exploredAreas: string[];
+  factionReputation: Record<string, number>; // -100 to 100
+  decisions: string[];
+  worldEvents: WorldEventRecord[];
+  campaignDiscoveries: string[];
+  missionOutcomes: Record<string, 'completed' | 'failed'>;
+}
+
+export interface StateChangeFeedback {
+  kind:
+    | 'credits'
+    | 'barriers'
+    | 'health'
+    | 'item'
+    | 'clue'
+    | 'mission'
+    | 'objective'
+    | 'reputation'
+    | 'relationship'
+    | 'skill'
+    | 'attribute'
+    | 'location'
+    | 'decision'
+    | 'warning';
+  label: string;
+  delta?: number;
+  tone: 'positive' | 'negative' | 'neutral';
+}
+
 export interface CharacterSprite {
   id: string;
   name: string;
@@ -15,6 +125,9 @@ export interface PlayerChoice {
   label: string;
   detail: string;
   alignment?: ChoiceAlignment;
+  skillCheckHint?: string;
+  lockedReason?: string;
+  isDisabled?: boolean;
 }
 
 export interface StateChanges {
@@ -39,10 +152,15 @@ export interface TurnState {
 
 export interface PlayerCharacter {
   name: string;
-  species: 'Turian' | 'Quarian' | 'Asari' | 'Salarian' | 'Human' | 'Krogan';
+  species: PlayerSpecies;
   role: string;
   background: string;
   sidearmName: string;
+  playerClass?: PlayerClass;
+  attributes?: PlayerAttributes;
+  skills?: PlayerSkills;
+  level?: number;
+  xp?: number;
 }
 
 export interface GameState {
@@ -71,8 +189,17 @@ export interface GameState {
   npcRelationships?: Record<string, number>;
   reputation?: { paragon: number; renegade: number };
   inventory?: string[];
+  structuredInventory?: InventoryItem[];
+  inventoryCapacity?: number;
+  npcMemories?: Record<string, NpcMemory>;
+  missionStates?: Record<string, MissionProgressState>;
+  worldState?: WorldState;
+  lastFeedback?: StateChangeFeedback[];
   activeSceneId?: string;
   campaignId?: string;
+  campaignVersion?: string;
+  saveSchemaVersion?: number;
+  reachedEndingId?: string;
 }
 
 export interface StoryModule {

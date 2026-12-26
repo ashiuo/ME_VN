@@ -1,86 +1,44 @@
-# Terminus Protocol — Architectural Evolution & Offline Campaign Engine
+# Project Odyssey Delivery Summary — Mass Effect: Terminus Protocol
 
-## 1. Architectural Changes Made
+## 1. What Changed
 
-1. **Deterministic State Validation Layer (`src/engine/stateValidator.ts`)**:
-   - The game state is now strictly authoritative on the client. AI responses and story graph transitions pass through deterministic validation.
-   - Barriers and health clamped to [0, 100]. Credits cannot drop below 0.
-   - Clue deduplication, location sanitization, morality tracking (Paragon / Renegade), flags, and NPC relationships.
-   - Corrupt state recovery via `validateAndRepairGameState`.
+- **RPG Character & Progression System (`src/engine/characterSystem.ts`, `src/components/CharacterCreatorModal.tsx`)**: Added species bonuses, class presets (`Detective`, `Soldier`, `Infiltrator`, `Engineer`, `Sentinel`, `Adept`, `Vanguard`), 5 core attributes (`combat`, `tech`, `biotics`, `leadership`, `perception`), 6 derived skills (`combat`, `tech`, `biotics`, `charm`, `intimidate`, `investigation`), XP/leveling, and deterministic `computeEffectiveSkillRating` backed by real stats, reputation, equipment (omni-tool), clues, weapon heat, barriers, and health (no universal hardcoded base rating).
+- **Authoritative Engine Rules (`src/engine/conditionEvaluator.ts`, `src/engine/stateValidator.ts`, `src/engine/storyGraph.ts`)**:
+  - Expanded condition evaluation to 20 types and enforced **fail-closed** handling on unknown/malformed conditions with diagnostic reasons.
+  - Expanded effect validation to 33 types with explicit `rejectedEffects`, `StateChangeFeedback[]`, bounds (`MAX_CLUES=100`, `MAX_NPC_HISTORY=12`, `MAX_NPC_DECISIONS=20`, `MAX_WORLD_EVENTS=50`, `MAX_CREDITS=9999999`), inventory capacity enforcement (recording capacity rejections in both `warnings` and `rejectedEffects`), structured inventory sync, NPC memory (relationship/trust/hostility/flags/history), faction reputation clamping, and multi-mission progression.
+  - Enforced strict scene transition rejection (`ok: false`) when a target scene does not exist or a locked choice fails conditions, plus engine-authoritative `useInventoryConsumable` and `equipInventoryItem`.
+- **Two Complete Built-In Campaigns (`src/engine/defaultCampaigns.ts`)**: Upgraded **The Missing Pilgrim** (Omega) with structured items, NPC memories, dialogue variants, missions, and 3 endings, and added **Shadows of the Presidium** (Citadel) as a full second playable campaign.
+- **Persistent Offline Campaign Store & Strict Validator (`src/engine/campaignStore.ts`, `src/engine/campaignPackage.ts`)**: Added `localStorage` DLC install/list/remove/validation protecting built-in campaigns, bumped package engine version to `3.0.0`, enforced 2 MB JSON cap, prototype-pollution key rejection, strict effect/condition validation, and BFS unreachable scene warnings.
+- **Save Manager v3 (`src/engine/saveManager.ts`)**: Explicit `v1 -> v3` and `v2 -> v3` migrations, corrupt payload backup preservation, invalid-state write refusal, campaign-scoped autosaves, and detailed `loadFromSlotDetailed` diagnostics (`ok` | `repaired` | `corrupted` | `missing`).
+- **Mobile-First UI & Offline-First Campaign Studio**: Collapsed-by-default slide-in Field Terminal drawer (`StatusSidebar.tsx`), compact `TopBar.tsx`, touch-friendly `DialogueBox.tsx` with locked choice hints and state feedback chips, active-campaign `MapDrawer.tsx`, mobile master-detail `CodexDrawer.tsx`, `ModuleManager.tsx` DLC management, `StageBackground.tsx` `omega_market` alias, and lazy-loaded offline-first `CampaignStudio.tsx` (split into its own 39.15 kB chunk).
+- **Hardened Server (`server.ts`)**: Bounded sliding-window rate limiter (30 req/min, max 1000 clients, stale pruning), `2mb` JSON limit, strict input validation, and honest HTTP `503` when `GEMINI_API_KEY` is unconfigured (removed hardcoded fake AI fallbacks).
+- **Android Offline Packaging (`android/`, `scripts/sync-android.mjs`, `Docs/ANDROID_BUILD.md`)**: Added Android Gradle WebView project using `androidx.webkit:webkit` `WebViewAssetLoader` (100% offline virtual HTTPS origin), `android-back` JS event forwarding, `app-background` autosave trigger on `onPause()`, `npm run android:sync`, and build documentation.
 
-2. **Decoupled Offline Story Graph Engine (`src/engine/storyGraph.ts`, `src/engine/conditionEvaluator.ts`)**:
-   - The game is now 100% playable offline without Gemini API credentials, internet access, or external services.
-   - Branching scenes with typed conditions (`StoryCondition`), effects (`StoryEffect`), and skill checks (`SkillCheck`).
-   - Multiple canonical endings detection (`CampaignEnding`).
-   - Explicit destination parameterization in station travel (`findSceneForLocation`), eliminating stale state race conditions.
+## 2. Important Files Modified / Created
 
-3. **Portable DLC & Campaign Package Schema (`src/types/campaign.ts`, `src/engine/campaignPackage.ts`)**:
-   - Standardized `CampaignPackage` specification with manifest, characters, factions, locations, missions, scenes, and endings.
-   - Strict import validation checking structural integrity, scene references, supported effect types, and path safety.
-   - Export to formatted `.json` files for sharing and archiving.
-   - Full backward compatibility adapters with existing `StoryModule` instances.
+- `src/types/game.ts`, `src/types/campaign.ts`
+- `src/engine/characterSystem.ts` (new), `src/engine/campaignStore.ts` (new)
+- `src/engine/conditionEvaluator.ts`, `src/engine/stateValidator.ts`, `src/engine/storyGraph.ts`, `src/engine/saveManager.ts`, `src/engine/campaignPackage.ts`, `src/engine/defaultCampaigns.ts`
+- `src/components/CharacterCreatorModal.tsx` (new), `src/components/CampaignStudio.tsx`, `src/components/TopBar.tsx`, `src/components/StatusSidebar.tsx`, `src/components/DialogueBox.tsx`, `src/components/MapDrawer.tsx`, `src/components/ModuleManager.tsx`, `src/components/CodexDrawer.tsx`, `src/components/StageBackground.tsx`, `src/App.tsx`
+- `server.ts`, `package.json`, `scripts/sync-android.mjs` (new)
+- `android/**` (new Gradle WebView project), `Docs/ANDROID_BUILD.md` (new)
+- `test/characterSystem.test.ts` (new), `test/campaignStore.test.ts` (new), `test/conditionEvaluator.test.ts`, `test/stateValidator.test.ts`, `test/storyGraph.test.ts`, `test/saveManager.test.ts`, `test/campaignPackage.test.ts`
 
-4. **Honest Offline Action Parser (`src/engine/actionParser.ts`)**:
-   - Recognizes player freeform inputs and maps them with high confidence to matching choices by keywords and intent.
-   - Contextual tactical scan and travel intents.
-   - Provides honest contextual guidance rather than hallucinating arbitrary outcomes when an action cannot be parsed.
+## 3. Tests Executed & Results
 
-5. **AI Campaign Creation Studio (`src/components/CampaignStudio.tsx`, `server.ts`)**:
-   - Gemini repurposed from an active runtime dependency into an optional authoring studio assistant.
-   - Multi-stage pipeline: Blueprint Planning -> Mission Outlines -> Story Graph Assembly -> Validation & Export.
-   - Operates offline with procedural generation fallback if API keys or connectivity are unavailable.
+- `npm test`: **48/48 passed, 0 failed** (duration: ~2.1s)
+- `npm run lint` (`tsc --noEmit`): **Passed (exit code 0, 0 errors)**
+- `npm run build` (`vite build`): **Passed in 566ms**
+  - `dist/assets/CampaignStudio-BCPHzqNT.js`: `39.15 kB` (gzip `8.18 kB`, lazy-loaded)
+  - `dist/assets/index-BEPdJVDL.js`: `662.38 kB` (gzip `186.88 kB`)
+- `npm run android:sync`: **Passed** — synced 9 files from `dist/` → `android/app/src/main/assets/public/`
 
-6. **Hardened Server Security (`server.ts`)**:
-   - Server-side sliding-window rate limiter (40 req/min per IP) to prevent abuse and quota saturation.
-   - Strict request body validation and 5MB payload limit.
-   - Error output sanitization to prevent leaking internal stack traces.
+## 4. Commit Hash
 
-7. **Multi-Slot Save Manager (`src/engine/saveManager.ts`)**:
-   - Multi-slot support (`slot_1`, `slot_2`, `slot_3`, `autosave`).
-   - Version 2 format with automatic seamless migration from legacy `me_terminus_save_v1`.
-   - Corruption-safe loading and slot metadata.
+- No git repository exists in this container workspace (`fatal: not a git repository`), so no commit hash was generated.
 
----
+## 5. Remaining Limitations & Unverified Behavior
 
-## 2. Important Files Created & Modified
-
-- `src/types/campaign.ts` (New): Core campaign package, scene, choice, condition, effect, and save slot interfaces.
-- `src/engine/stateValidator.ts` (New): State validation, effect application, and corruption repair.
-- `src/engine/conditionEvaluator.ts` (New): Deterministic condition evaluator.
-- `src/engine/storyGraph.ts` (New): Story graph execution, skill check evaluation, and scene lookup.
-- `src/engine/defaultCampaigns.ts` (New): Full offline branching campaign for "The Missing Pilgrim" (Omega) with 3 endings and skill checks.
-- `src/engine/campaignPackage.ts` (New): Validation, JSON import/export, and legacy module compatibility adapters.
-- `src/engine/actionParser.ts` (New): Honest offline intent parser for freeform player dialogue/actions.
-- `src/engine/saveManager.ts` (New): Multi-slot save manager, v1 migration, and corruption recovery.
-- `src/components/CampaignStudio.tsx` (New): Multi-stage AI and offline campaign creation wizard.
-- `src/components/StatusSidebar.tsx` (Modified): Added multi-slot save controls and Paragon/Renegade alignment bars.
-- `src/components/TopBar.tsx` (Modified): Added AI Studio navigation access.
-- `src/App.tsx` (Modified): Integrated offline story graph engine, explicit travel synchronization, action parser, and ending debriefing.
-- `server.ts` (Modified): Added rate limiter, validation, and multi-stage campaign generation endpoints.
-- `package.json` (Modified): Added native Node test runner script (`tsx --test test/**/*.test.ts`).
-- `test/*` (New): 29 automated tests across all engine systems.
-
----
-
-## 3. Automated Test Execution & Verification
-
-Executed command:
-`npm test && npm run build`
-
-Results:
-- **Unit & System Tests**: 29 passed, 0 failed (duration: 1.63s).
-  - `actionParser`: 4 passing tests
-  - `campaignPackage`: 5 passing tests
-  - `conditionEvaluator`: 6 passing tests
-  - `saveManager`: 4 passing tests
-  - `stateValidator`: 5 passing tests
-  - `storyGraph`: 5 passing tests
-- **TypeScript & Linting**: Passed with 0 errors via `npm run lint` (`tsc --noEmit`).
-- **Production Build**: Built in 509ms with zero errors (`dist/` generated).
-
----
-
-## 4. Environment & Deployment Status
-
-- Local container workspace is unversioned git root (`fatal: not a git repository`). Commits tracked in AI Studio snapshot tree.
-- Offline engine verified standalone; optional AI Studio verified with fallback.
+- **Android APK not compiled here**: `java` (JDK 17) and `ANDROID_HOME` (Android SDK) are not installed in this container, so no `gradle-wrapper.jar` binary or APK was fabricated. Follow `Docs/ANDROID_BUILD.md` on a machine with JDK 17 + Android SDK to generate the wrapper and run `./gradlew assembleDebug`.
+- **Main JS chunk size**: `index-BEPdJVDL.js` is `662.38 kB` minified (`186.88 kB` gzipped), primarily due to bundled campaign/UI code; `CampaignStudio` is already code-split.
+- **Physical device verification**: On-device Android WebView touch gestures, hardware back-button dismissal, and `onPause()` autosave timing have not been tested on a physical Android phone in this environment.

@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateCondition, evaluateAllConditions } from '../src/engine/conditionEvaluator';
+import {
+  evaluateCondition,
+  evaluateAllConditions,
+  evaluateConditionDetailed,
+  evaluateConditionsWithReasons,
+} from '../src/engine/conditionEvaluator';
 import { GameState } from '../src/types/game';
 
 const dummyGameState: GameState = {
@@ -15,6 +20,11 @@ const dummyGameState: GameState = {
     role: 'Investigator',
     background: 'C-Sec',
     sidearmName: 'M-6 Carnifex',
+    playerClass: 'Detective',
+    attributes: { combat: 8, tech: 10, biotics: 4, leadership: 9, perception: 12 },
+    skills: { combat: 45, tech: 55, biotics: 20, charm: 50, intimidate: 35, investigation: 65 },
+    level: 2,
+    xp: 0,
   },
   barriers: 75,
   health: 80,
@@ -35,8 +45,35 @@ const dummyGameState: GameState = {
   activeLoreIds: [],
   flags: { door_unlocked: true, level_cleared: false },
   npcRelationships: { doran: 25, lia_vael: 40 },
+  npcMemories: {
+    doran: {
+      npcId: 'doran',
+      relationship: 25,
+      trust: 45,
+      hostility: 10,
+      flags: { paid_fairly: true },
+      knownDecisions: ['paid_fairly'],
+      history: [],
+    },
+  },
   reputation: { paragon: 15, renegade: 5 },
   inventory: ['M-6 Carnifex', 'Medi-Gel'],
+  missionStates: {
+    m_main: {
+      missionId: 'm_main',
+      status: 'active',
+      objectives: { obj_1: 'completed', obj_2: 'pending' },
+    },
+  },
+  worldState: {
+    discoveredLocations: ['district4', 'Goza Dockside Market'],
+    exploredAreas: ['dockside'],
+    factionReputation: { csec: 30, blue_suns: -20 },
+    decisions: ['spared_doran'],
+    worldEvents: [],
+    campaignDiscoveries: [],
+    missionOutcomes: {},
+  },
 };
 
 test('evaluateCondition - has_clue matches substring case-insensitively', () => {
@@ -82,7 +119,32 @@ test('evaluateCondition - inventory and visited locations', () => {
   assert.equal(evaluateCondition({ type: 'visited_location', key: 'loc', value: 'District 4 Waste Tunnels' }, dummyGameState), true);
 });
 
-test('evaluateAllConditions - evaluates multiple conditions with AND logic', () => {
+test('evaluateCondition - fails closed on unknown or malformed conditions', () => {
+  const unknown = evaluateConditionDetailed({ type: 'bogus_type' as any, key: 'x' }, dummyGameState);
+  assert.equal(unknown.satisfied, false);
+  assert.ok((unknown.error || '').toLowerCase().includes('unsupported'));
+
+  assert.equal(evaluateCondition({ type: 'min_attribute', key: 'nonexistent_attr', value: 1 }, dummyGameState), false);
+  assert.equal(evaluateCondition({ type: 'has_flag', key: '' }, dummyGameState), false);
+  assert.equal(evaluateCondition({ type: 'npc_flag', key: 'missing_colon' }, dummyGameState), false);
+});
+
+test('evaluateCondition - evaluates RPG attributes, skills, missions, decisions, NPC trust, faction rep, and locations', () => {
+  assert.equal(evaluateCondition({ type: 'min_attribute', key: 'perception', value: 12 }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'min_attribute', key: 'biotics', value: 6 }, dummyGameState), false);
+  assert.equal(evaluateCondition({ type: 'min_skill', key: 'investigation', value: 60 }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'min_skill', key: 'intimidate', value: 50 }, dummyGameState), false);
+  assert.equal(evaluateCondition({ type: 'mission_status', key: 'm_main', value: 'active' }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'objective_status', key: 'm_main:obj_1', value: 'completed' }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'has_decision', key: 'spared_doran', value: 'spared_doran' }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'npc_trust', key: 'doran', value: 40, operator: 'gte' }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'npc_flag', key: 'doran:paid_fairly', value: true }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'faction_reputation', key: 'csec', value: 25, operator: 'gte' }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'location_discovered', key: 'district4' }, dummyGameState), true);
+  assert.equal(evaluateCondition({ type: 'at_location', key: 'Goza Dockside Market' }, dummyGameState), true);
+});
+
+test('evaluateAllConditions & evaluateConditionsWithReasons - enforce AND logic and explain failures', () => {
   const passingConditions = [
     { type: 'min_credits' as const, key: 'credits', value: 200 },
     { type: 'has_item' as const, key: 'item', value: 'Medi-Gel' },
@@ -94,5 +156,7 @@ test('evaluateAllConditions - evaluates multiple conditions with AND logic', () 
     { type: 'min_credits' as const, key: 'credits', value: 200 },
     { type: 'min_credits' as const, key: 'credits', value: 1000 },
   ];
-  assert.equal(evaluateAllConditions(failingConditions, dummyGameState), false);
+  const detailed = evaluateConditionsWithReasons(failingConditions, dummyGameState);
+  assert.equal(detailed.satisfied, false);
+  assert.equal(detailed.reasons.length, 1);
 });

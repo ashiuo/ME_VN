@@ -2,34 +2,84 @@ import { CampaignPackage } from '../types/campaign';
 
 /**
  * Default Offline Campaign 1: The Missing Pilgrim (Omega Station, 2185 CE)
- * Full branching narrative graph, multiple skill checks, conditions, and 3 distinct endings.
+ * Full branching narrative graph with attributes/skill checks, NPC memory,
+ * structured inventory, chained missions, faction consequences, dialogue variants,
+ * and 3 distinct endings.
  */
 export const OMEGA_CAMPAIGN: CampaignPackage = {
   manifest: {
     id: 'missing_pilgrim_omega',
     title: 'The Missing Pilgrim',
     author: 'Terminus Protocol Canon Team',
-    version: '2.0.0',
-    engineVersion: '2.0.0',
+    version: '3.0.0',
+    engineVersion: '3.0.0',
     synopsis: 'Omega, 2185 CE. Hired by a Migrant Fleet clan aunt to find Lia\'Vael nar Idenna, a young quarian pilgrim who vanished in District 4 after attempting to fence a locked Blue Suns optical core.',
     era: 'Terminus Systems, 2185 CE',
     startingLocationId: 'omega_dockside',
     startingSceneId: 'scene_dockside_interrogation',
+    startingCredits: 950,
+    maxInventoryCapacity: 24,
+    startingItems: ['omni_scanner', 'medi_gel', 'carnifex'],
     tags: ['investigation', 'omega', 'quarian', 'turian', 'branching'],
     createdAt: '2026-12-26T00:00:00Z',
   },
   playerDefault: {
     name: 'Vandus Kryze',
     species: 'Turian',
+    playerClass: 'Detective',
     role: 'Ex-C-Sec Detective (Omega Investigator)',
     background: 'Former Investigation Division officer on the Citadel. Exiled to Omega after refusing to bury an internal affairs probe into corrupt council kickbacks.',
     sidearmName: 'M-6 Carnifex Heavy Pistol',
+    attributes: { combat: 10, tech: 9, biotics: 4, leadership: 11, perception: 12 },
+    skills: { combat: 52, tech: 48, charm: 56, intimidate: 53, investigation: 57, biotics: 20 },
+    level: 1,
+    xp: 0,
   },
   factions: {
     eclipse: { name: 'Eclipse Mercenaries', baseReputation: -20 },
     blue_suns: { name: 'Blue Suns', baseReputation: -10 },
     aria_court: { name: 'Omega Administration (Aria)', baseReputation: 10 },
     migrant_fleet: { name: 'Migrant Fleet (Quarians)', baseReputation: 25 },
+  },
+  items: {
+    omni_scanner: {
+      id: 'omni_scanner',
+      name: 'Omni-Tool Scanner',
+      category: 'equipment',
+      description: 'Modified C-Sec forensic omni-tool calibrated for suit transponders and encryption traces.',
+      slot: 'omnitool',
+      value: 250,
+    },
+    medi_gel: {
+      id: 'medi_gel',
+      name: 'Medi-Gel',
+      category: 'consumable',
+      description: 'Standard military-grade wound sealant and trauma coagulant. Restores 35% health and 25% barriers.',
+      effect: { health: 35, barriers: 25 },
+      value: 80,
+    },
+    carnifex: {
+      id: 'carnifex',
+      name: 'M-6 Carnifex Heavy Pistol',
+      category: 'weapon',
+      description: 'High-impact heavy pistol favored by mercenary leaders and ex-C-Sec investigators.',
+      slot: 'weapon',
+      value: 600,
+    },
+    optical_core: {
+      id: 'optical_core',
+      name: 'Encrypted Blue Suns Optical Core',
+      category: 'quest',
+      description: 'Military-grade courier drive containing schematics targeting Omega\'s eezo filtration ring.',
+      value: 2500,
+    },
+    vorn_datapad: {
+      id: 'vorn_datapad',
+      name: 'Captain Vorn\'s Encryption Pad',
+      category: 'intel',
+      description: 'Captured tactical datapad authorizing lethal sweep protocols in District 4.',
+      value: 400,
+    },
   },
   characters: {
     doran: {
@@ -38,7 +88,12 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       species: 'Volus',
       faction: 'Omega Independent Brokers',
       personality: 'Skittish, profit-driven, paranoid of mercenary retribution.',
+      motivations: 'Preserve his Goza Dockside berth and avoid Blue Suns retaliation.',
+      knowledge: ['Lia\'Vael suit transponder frequency', 'District 4 acoustic tripwires'],
       baseDisposition: 0,
+      baseTrust: -10,
+      baseHostility: 10,
+      loreReferences: [45, 88],
     },
     lia_vael: {
       id: 'lia_vael',
@@ -46,7 +101,12 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       species: 'Quarian',
       faction: 'Migrant Fleet',
       personality: 'Resourceful, determined, terrified of failing her Pilgrimage clan.',
+      motivations: 'Return home with valuable salvage and stop a lethal sabotage plot.',
+      knowledge: ['Contents of the Blue Suns optical core', 'Eezo filtration coup'],
       baseDisposition: 30,
+      baseTrust: 15,
+      baseHostility: 0,
+      loreReferences: [23, 112],
     },
     vorn: {
       id: 'vorn',
@@ -54,7 +114,21 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       species: 'Batarian',
       faction: 'Blue Suns',
       personality: 'Brutal, methodical, obsessed with recovering the encrypted core.',
+      motivations: 'Execute the sabotage contract without leaving witnesses.',
       baseDisposition: -50,
+      baseTrust: -60,
+      baseHostility: 75,
+    },
+    bray: {
+      id: 'bray',
+      name: 'Bray',
+      species: 'Batarian',
+      faction: 'Omega Administration (Aria)',
+      personality: 'Stoic, dry-humored gatekeeper of Afterlife VIP lounge.',
+      motivations: 'Keep Aria\'s station profitable and prevent rival mercenary coups.',
+      baseDisposition: 5,
+      baseTrust: 0,
+      baseHostility: 10,
     },
   },
   locations: {
@@ -63,8 +137,9 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       name: 'Goza Dockside Market',
       station: 'Omega Station',
       description: 'The sulfurous underbelly of Omega docking bays. Smugglers and scrap haulers peddle salvaged mass effect drives under neon holos.',
-      defaultBackgroundId: 'omega_market',
+      defaultBackgroundId: 'omega_dockside',
       previewUrl: '/src/assets/images/omega_dockside_market_1798302407217.jpg',
+      unlockedByDefault: true,
     },
     district4: {
       id: 'district4',
@@ -73,6 +148,7 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       description: 'Abandoned maintenance conduits where toxic exhaust vents mingle with sewage conduits. Dangerous mercenary gang territory.',
       defaultBackgroundId: 'district4_tunnels',
       previewUrl: '/src/assets/images/district4_tunnels_1798302409032.jpg',
+      unlockedByDefault: false,
     },
     afterlife: {
       id: 'afterlife',
@@ -81,6 +157,7 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       description: 'The pulsing heart of Omega. Heavy bass reverberates through glass dance floors while Aria T\'Loak watches from her couch.',
       defaultBackgroundId: 'afterlife_bar',
       previewUrl: '/src/assets/images/afterlife_bar_1798302408565.jpg',
+      unlockedByDefault: false,
     },
   },
   missions: [
@@ -88,10 +165,30 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       id: 'find_lia_vael',
       title: 'Missing Pilgrim',
       description: 'Track down Lia\'Vael nar Idenna and determine what happened to the Blue Suns optical core.',
+      autoStart: true,
       objectives: [
         { id: 'interrogate_doran', text: 'Extract Lia\'Vael\'s last known coordinates from Doran the broker', completed: false },
         { id: 'enter_district4', text: 'Navigate District 4 conduit grid to find the pilgrim', completed: false },
         { id: 'resolve_core', text: 'Decide the fate of the locked Blue Suns optical core', completed: false },
+      ],
+      rewardEffects: [
+        { type: 'grant_xp', value: 160 },
+        { type: 'modify_faction_reputation', key: 'migrant_fleet', value: 15 },
+      ],
+    },
+    {
+      id: 'blue_suns_ledger',
+      title: 'The Sabotage Ledger',
+      description: 'Recover proof of Captain Vorn\'s unauthorized operations in District 4 before Omega\'s filters fail.',
+      prerequisites: [],
+      autoStart: false,
+      objectives: [
+        { id: 'secure_evidence', text: 'Secure Blue Suns tactical orders or optical core data', completed: false },
+        { id: 'warn_afterlife', text: 'Deliver evidence to Aria\'s syndicate at Afterlife', completed: false, optional: true },
+      ],
+      rewardEffects: [
+        { type: 'grant_xp', value: 100 },
+        { type: 'modify_faction_reputation', key: 'aria_court', value: 20 },
       ],
     },
   ],
@@ -105,7 +202,7 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
     core_sold: {
       id: 'core_sold',
       title: 'Omega Rule — Credits Over Ideals',
-      narrative: 'You seize the Blue Suns optical core and broker it directly to Aria\'s syndicate for 3,000 Credits. Lia\'Vael slips away bitter and suit-punctured, returning to the Fleet in shame. On Omega, surviving another cycle is victory enough—even if the flanging in your mandibles tastes of compromise.',
+      narrative: 'You seize the Blue Suns optical core and broker it directly to Aria\'s syndicate for a fortune. Lia\'Vael slips away bitter and suit-punctured, returning to the Fleet in shame. On Omega, surviving another cycle is victory enough—even if the flanging in your mandibles tastes of compromise.',
       tone: 'compromise',
     },
     aria_patron: {
@@ -117,16 +214,13 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
   },
   loreReferences: [23, 45, 88, 112, 189],
   scenes: {
-    // 1. Starting scene
     scene_dockside_interrogation: {
       id: 'scene_dockside_interrogation',
       locationId: 'omega_dockside',
       locationName: 'Goza Dockside Market',
-      backgroundId: 'omega_market',
+      backgroundId: 'omega_dockside',
       speaker: 'Doran',
-      sprites: [
-        { id: 'doran', name: 'Doran', expression: 'tense', position: 'right' }
-      ],
+      sprites: [{ id: 'doran', name: 'Doran', expression: 'tense', position: 'right' }],
       narration: 'The Goza Dockside stinks of hydrogen sulfide and burnt eezo coils. Outside his pressurized shipping container, Doran shifts his short bulk, his respiratory suit hissing in rapid pulses as your shadow falls across his ledger pad.',
       dialogue: '"*Hsssh-kkk*... Turian! C-Sec badge or not, you have no jurisdiction on Omega! I deal only in legitimate salvage! If this is about that quarian girl, I told the Blue Suns everything I know!"',
       choices: [
@@ -138,12 +232,18 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
           targetSceneId: 'scene_doran_intimidated',
           skillCheck: {
             type: 'intimidate',
-            difficulty: 40,
+            difficulty: 55,
+            attributeKey: 'leadership',
             successSceneId: 'scene_doran_intimidated',
             failureSceneId: 'scene_doran_bribe_demand',
             successNarration: 'Doran recoils against the bulkheads, suit exhaust squealing in terror.',
             failureNarration: 'Doran spots the worn holster catch on your armor and folds his stubby arms.',
           },
+          effects: [
+            { type: 'record_decision', key: 'doran_intimidated' },
+            { type: 'modify_npc_hostility', key: 'doran', value: 25 },
+            { type: 'modify_npc_trust', key: 'doran', value: -20 },
+          ],
         },
         {
           id: 'opt_bribe_doran',
@@ -152,7 +252,12 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
           alignment: 'tactical',
           targetSceneId: 'scene_doran_bribed',
           conditions: [{ type: 'min_credits', key: 'credits', value: 200 }],
-          effects: [{ type: 'modify_credits', value: -200 }],
+          showWhenLocked: true,
+          lockedHint: 'Requires ₵200 credits',
+          effects: [
+            { type: 'modify_credits', value: -200 },
+            { type: 'record_decision', key: 'doran_bribed' },
+          ],
         },
         {
           id: 'opt_csec_logic',
@@ -160,20 +265,34 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
           detail: 'Appeal to the volus trading clan code and shared civilian safety.',
           alignment: 'paragon',
           targetSceneId: 'scene_doran_convinced',
+          effects: [{ type: 'record_decision', key: 'doran_persuaded' }],
+        },
+        {
+          id: 'opt_scan_ledger',
+          label: '[Investigate] Cross-check his omni-ledger telemetry silently',
+          detail: 'Read reflected holo-timestamps off his pressure visor before pressing him.',
+          alignment: 'investigate',
+          targetSceneId: 'scene_doran_convinced',
+          skillCheck: {
+            type: 'investigation',
+            difficulty: 60,
+            attributeKey: 'perception',
+            successSceneId: 'scene_doran_convinced',
+            failureSceneId: 'scene_doran_bribe_demand',
+            successNarration: 'You spot the unencrypted District 4 frequency lingering in his cached buffer.',
+            failureNarration: 'His privacy filter scrambles the display before you catch the frequency.',
+          },
         },
       ],
     },
 
-    // 2. Doran Intimidated
     scene_doran_intimidated: {
       id: 'scene_doran_intimidated',
       locationId: 'omega_dockside',
       locationName: 'Goza Dockside Market',
-      backgroundId: 'omega_market',
+      backgroundId: 'omega_dockside',
       speaker: 'Doran',
-      sprites: [
-        { id: 'doran', name: 'Doran', expression: 'suspicious', position: 'right' }
-      ],
+      sprites: [{ id: 'doran', name: 'Doran', expression: 'suspicious', position: 'right' }],
       narration: 'Doran nervously punches a code into his wrist omni-tool. A holo-schematic flits between you, highlighting the drainage maze below District 4.',
       dialogue: '"*Hsssh-kkk*! Mercy, detective! She brought me a Blue Suns courier core—heavy military encryption! I refused to touch it! She ran into District 4 conduit G-14 when Captain Vorn\'s sweep team swept the dock! Here... take her suit frequency: 142.88 MHz!"',
       onEnterEffects: [
@@ -181,6 +300,10 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
         { type: 'set_flag', key: 'knows_frequency', value: true },
         { type: 'unlock_location', value: 'District 4 Waste Tunnels' },
         { type: 'modify_reputation', key: 'renegade', value: 5 },
+        { type: 'modify_npc_relationship', key: 'doran', value: -15 },
+        { type: 'record_npc_memory', key: 'doran', value: 'Threatened by the detective into surrendering Lia\'Vael\'s transponder frequency.', meta: { decisionId: 'doran_intimidated' } },
+        { type: 'complete_objective', key: 'find_lia_vael:interrogate_doran' },
+        { type: 'grant_xp', value: 60 },
       ],
       choices: [
         {
@@ -193,22 +316,24 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       ],
     },
 
-    // 3. Doran Bribed
     scene_doran_bribed: {
       id: 'scene_doran_bribed',
       locationId: 'omega_dockside',
       locationName: 'Goza Dockside Market',
-      backgroundId: 'omega_market',
+      backgroundId: 'omega_dockside',
       speaker: 'Doran',
-      sprites: [
-        { id: 'doran', name: 'Doran', expression: 'friendly', position: 'right' }
-      ],
+      sprites: [{ id: 'doran', name: 'Doran', expression: 'friendly', position: 'right' }],
       narration: 'Doran snaps the credit chit into his pressure gauntlet with a satisfied click of suit relays.',
       dialogue: '"*Hsssh-kkk*... A pleasure doing business with a civil turian! She tried to sell an encrypted Blue Suns optical drive. When Vorn\'s goons showed up, she slipped into maintenance conduit G-14 behind the fuel scrubbers. She has about six hours of suit filters left if they haven\'t ruptured her seals."',
       onEnterEffects: [
         { type: 'add_clue', value: 'Lia\'Vael is hiding in conduit G-14 behind District 4 fuel scrubbers' },
         { type: 'unlock_location', value: 'District 4 Waste Tunnels' },
         { type: 'set_flag', key: 'knows_frequency', value: true },
+        { type: 'modify_npc_relationship', key: 'doran', value: 15 },
+        { type: 'modify_npc_trust', key: 'doran', value: 20 },
+        { type: 'record_npc_memory', key: 'doran', value: 'Paid 200 credits cleanly for transponder info.', meta: { decisionId: 'doran_bribed' } },
+        { type: 'complete_objective', key: 'find_lia_vael:interrogate_doran' },
+        { type: 'grant_xp', value: 50 },
       ],
       choices: [
         {
@@ -221,18 +346,15 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       ],
     },
 
-    // 4. Doran Demands Bribe on failed Intimidate
     scene_doran_bribe_demand: {
       id: 'scene_doran_bribe_demand',
       locationId: 'omega_dockside',
       locationName: 'Goza Dockside Market',
-      backgroundId: 'omega_market',
+      backgroundId: 'omega_dockside',
       speaker: 'Doran',
-      sprites: [
-        { id: 'doran', name: 'Doran', expression: 'tense', position: 'right' }
-      ],
+      sprites: [{ id: 'doran', name: 'Doran', expression: 'tense', position: 'right' }],
       narration: 'Doran shakes his helmet stubbornly, knowing Aria\'s guards are within shouting distance.',
-      dialogue: '"*Hsssh-kkk*... Your threats ring hollow, ex-officer. You shoot me here, the enforcers will peel your plates off. 150 credits or you can search all of District 4\'s twelve levels alone."',
+      dialogue: '"*Hsssh-kkk*... Your angle falls short, ex-officer. You shoot me here, the enforcers will peel your plates off. 150 credits or you can search all of District 4\'s twelve levels alone."',
       choices: [
         {
           id: 'opt_pay_150',
@@ -241,6 +363,8 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
           alignment: 'tactical',
           targetSceneId: 'scene_doran_bribed',
           conditions: [{ type: 'min_credits', key: 'credits', value: 150 }],
+          showWhenLocked: true,
+          lockedHint: 'Requires ₵150 credits',
           effects: [{ type: 'modify_credits', value: -150 }],
         },
         {
@@ -254,16 +378,13 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       ],
     },
 
-    // 5. Doran Convinced (Paragon)
     scene_doran_convinced: {
       id: 'scene_doran_convinced',
       locationId: 'omega_dockside',
       locationName: 'Goza Dockside Market',
-      backgroundId: 'omega_market',
+      backgroundId: 'omega_dockside',
       speaker: 'Doran',
-      sprites: [
-        { id: 'doran', name: 'Doran', expression: 'friendly', position: 'right' }
-      ],
+      sprites: [{ id: 'doran', name: 'Doran', expression: 'friendly', position: 'right' }],
       narration: 'Doran sighs, his respirator valve letting out a prolonged whistle.',
       dialogue: '"*Hsssh-kkk*... You turians always have that stick of duty. Fine. The girl was desperate. Said she found the drive floating near an eezo wreck. She fled into conduit G-14 when Blue Suns spotters approached. Watch out—Vorn set acoustic tripwires in the secondary shafts."',
       onEnterEffects: [
@@ -271,6 +392,11 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
         { type: 'set_flag', key: 'knows_tripwires', value: true },
         { type: 'unlock_location', value: 'District 4 Waste Tunnels' },
         { type: 'modify_reputation', key: 'paragon', value: 5 },
+        { type: 'modify_npc_relationship', key: 'doran', value: 20 },
+        { type: 'modify_npc_trust', key: 'doran', value: 25 },
+        { type: 'record_npc_memory', key: 'doran', value: 'Respects detective\'s civic honor and warned about tripwires.' },
+        { type: 'complete_objective', key: 'find_lia_vael:interrogate_doran' },
+        { type: 'grant_xp', value: 75 },
       ],
       choices: [
         {
@@ -283,7 +409,6 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       ],
     },
 
-    // 6. District 4 Approach
     scene_district4_approach: {
       id: 'scene_district4_approach',
       locationId: 'district4',
@@ -293,21 +418,34 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       sprites: [],
       narration: 'District 4 is a cavernous graveyard of rusted conduit pipes, smelling of coolant runoff and burnt insulation. Ahead, flickering red emergency luminaires reveal two heavily armed Blue Suns mercs crouched beside an airlock, laser sights sweeping the darkness.',
       dialogue: '',
+      dialogueVariants: [
+        {
+          id: 'var_tripwires_known',
+          conditions: [{ type: 'has_flag', key: 'knows_tripwires', value: true }],
+          narration: 'Thanks to Doran\'s warning, you spot the thin acoustic tripwires stretched ankle-high near the junction—easily bypassed. Ahead, flickering red emergency luminaires reveal two heavily armed Blue Suns mercs crouched beside an airlock.',
+        },
+      ],
+      onEnterEffects: [
+        { type: 'accept_mission', key: 'blue_suns_ledger' },
+        { type: 'add_discovery', value: 'Blue Suns sweep team stationed inside District 4' },
+      ],
       choices: [
         {
           id: 'opt_ambush_mercs',
           label: '[Combat] Ambush the Blue Suns sweep team with your Carnifex',
           detail: 'Overload their shields before they can coordinate fire.',
           alignment: 'tactical',
-          targetSceneId: 'scene_combat_resolution',
+          targetSceneId: 'scene_combat_victory',
           skillCheck: {
             type: 'combat',
-            difficulty: 50,
+            difficulty: 58,
+            attributeKey: 'combat',
             successSceneId: 'scene_combat_victory',
             failureSceneId: 'scene_combat_injury',
             successNarration: 'You fire two pinpoint mass accelerator rounds, collapsing their kinetic barriers before they can trigger their comms.',
             failureNarration: 'A mercenary concussive shot clips your shoulder plate, flaring your shields violently.',
           },
+          effects: [{ type: 'modify_heat', value: 25 }],
         },
         {
           id: 'opt_tech_bypass',
@@ -317,17 +455,25 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
           targetSceneId: 'scene_bypass_success',
           skillCheck: {
             type: 'tech',
-            difficulty: 45,
+            difficulty: 55,
+            attributeKey: 'tech',
             successSceneId: 'scene_bypass_success',
             failureSceneId: 'scene_combat_injury',
             successNarration: 'Superheated steam floods the corridor, scattering the mercenaries in disarray.',
             failureNarration: 'The rusted valve sparks and jams, alerting the mercenaries to your position!',
           },
         },
+        {
+          id: 'opt_tripwire_flank',
+          label: '[Intel] Exploit tripwire blind spot to slip behind the airlock',
+          detail: 'Uses Doran\'s acoustic tripwire warning to bypass combat entirely.',
+          alignment: 'paragon',
+          targetSceneId: 'scene_bypass_success',
+          conditions: [{ type: 'has_flag', key: 'knows_tripwires', value: true }],
+        },
       ],
     },
 
-    // 7. Combat Victory
     scene_combat_victory: {
       id: 'scene_combat_victory',
       locationId: 'district4',
@@ -335,12 +481,19 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       backgroundId: 'district4_tunnels',
       speaker: 'Narrator',
       sprites: [],
-      narration: 'Both mercenaries lie unconscious amidst the steam and debris. You recover an encrypted Blue Suns frequency datapad and 350 credits from their tactical vest.',
+      narration: 'Both mercenaries lie unconscious amidst the steam and debris. You recover Captain Vorn\'s encrypted tactical datapad, a spare Medi-Gel pack, and 350 credits from their tactical vest.',
       dialogue: '',
       onEnterEffects: [
         { type: 'modify_credits', value: 350 },
+        { type: 'add_inventory', value: 'vorn_datapad' },
+        { type: 'add_inventory', value: 'medi_gel' },
         { type: 'add_clue', value: 'Blue Suns datapad shows orders signed by Captain Vorn to execute the quarian on sight' },
         { type: 'set_flag', key: 'mercs_defeated', value: true },
+        { type: 'modify_faction_reputation', key: 'blue_suns', value: -20 },
+        { type: 'complete_objective', key: 'blue_suns_ledger:secure_evidence' },
+        { type: 'complete_objective', key: 'find_lia_vael:enter_district4' },
+        { type: 'log_world_event', key: 'evt_d4_sweep_down', value: 'Blue Suns sweep squad neutralized in District 4 conduit.' },
+        { type: 'grant_xp', value: 90 },
       ],
       choices: [
         {
@@ -353,7 +506,6 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       ],
     },
 
-    // 8. Combat Injury
     scene_combat_injury: {
       id: 'scene_combat_injury',
       locationId: 'district4',
@@ -367,6 +519,9 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
         { type: 'modify_barriers', value: -40 },
         { type: 'modify_health', value: -15 },
         { type: 'set_flag', key: 'mercs_defeated', value: true },
+        { type: 'modify_faction_reputation', key: 'blue_suns', value: -15 },
+        { type: 'complete_objective', key: 'find_lia_vael:enter_district4' },
+        { type: 'grant_xp', value: 65 },
       ],
       choices: [
         {
@@ -379,7 +534,6 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       ],
     },
 
-    // 9. Bypass Success
     scene_bypass_success: {
       id: 'scene_bypass_success',
       locationId: 'district4',
@@ -392,6 +546,8 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       onEnterEffects: [
         { type: 'modify_reputation', key: 'paragon', value: 5 },
         { type: 'set_flag', key: 'stealth_route', value: true },
+        { type: 'complete_objective', key: 'find_lia_vael:enter_district4' },
+        { type: 'grant_xp', value: 85 },
       ],
       choices: [
         {
@@ -404,33 +560,47 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       ],
     },
 
-    // 10. Lia'Vael Encounter
     scene_liavael_encounter: {
       id: 'scene_liavael_encounter',
       locationId: 'district4',
       locationName: 'District 4 Waste Tunnels',
       backgroundId: 'district4_tunnels',
       speaker: 'Lia\'Vael',
-      sprites: [
-        { id: 'lia_vael', name: 'Lia\'Vael', expression: 'injured', position: 'right' }
-      ],
+      sprites: [{ id: 'lia_vael', name: 'Lia\'Vael', expression: 'injured', position: 'right' }],
       narration: 'In the cramped recess of conduit G-14, a young quarian in a purple-tinted enviro-suit brandishes a sparking scrap hydro-spanner. Her breath comes in ragged, wheezing gasps; yellow sealant foam bubbles around a jagged breach on her knee guard.',
       dialogue: '"*Keelah!* Stay back, bosh\'tet! I won\'t let the Blue Suns take this drive! I know what\'s on it... they\'re planning to poison Aria\'s eezo filters!"',
+      dialogueVariants: [
+        {
+          id: 'var_lia_doran_intimidated',
+          conditions: [{ type: 'has_decision', key: 'doran_intimidated' }],
+          dialogue: '"*Keelah!* Wait—you\'re the turian who shook down Doran! He flashed a panic ping before you cut the line. Are you here for me or just for the Blue Suns bounty?"',
+        },
+        {
+          id: 'var_lia_stealth',
+          conditions: [{ type: 'has_flag', key: 'stealth_route', value: true }],
+          dialogue: '"*Keelah!* How did you get past Vorn\'s sweep team without a shot fired? Wait... you have C-Sec markings. Did Aunt Shala send you?"',
+        },
+      ],
       onEnterEffects: [
         { type: 'add_clue', value: 'Blue Suns optical core contains blueprints for sabotaging Omega eezo filtration system' },
+        { type: 'add_inventory', value: 'optical_core' },
         { type: 'set_flag', key: 'met_liavael', value: true },
         { type: 'unlock_location', value: 'Afterlife Upper Level' },
+        { type: 'complete_objective', key: 'blue_suns_ledger:secure_evidence' },
       ],
       choices: [
         {
           id: 'opt_heal_liavael',
           label: '[Paragon] "I was hired by your clan aunt. Let me seal that suit tear."',
-          detail: 'Apply sterile medigel to stop the toxic atmosphere contamination.',
+          detail: 'Apply sterile medi-gel to stop the toxic atmosphere contamination.',
           alignment: 'paragon',
           targetSceneId: 'scene_liavael_saved',
           effects: [
             { type: 'modify_npc_relationship', key: 'lia_vael', value: 30 },
+            { type: 'modify_npc_trust', key: 'lia_vael', value: 40 },
+            { type: 'record_npc_memory', key: 'lia_vael', value: 'Saved her enviro-suit before asking for the optical core.', meta: { decisionId: 'saved_liavael' } },
             { type: 'modify_reputation', key: 'paragon', value: 10 },
+            { type: 'record_decision', key: 'saved_liavael' },
           ],
         },
         {
@@ -440,8 +610,11 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
           alignment: 'renegade',
           targetSceneId: 'scene_take_core_force',
           effects: [
-            { type: 'modify_npc_relationship', key: 'lia_vael', value: -30 },
+            { type: 'modify_npc_relationship', key: 'lia_vael', value: -35 },
+            { type: 'modify_npc_hostility', key: 'lia_vael', value: 40 },
+            { type: 'record_npc_memory', key: 'lia_vael', value: 'Prioritized the optical core over her suit breach.', meta: { decisionId: 'seized_core' } },
             { type: 'modify_reputation', key: 'renegade', value: 10 },
+            { type: 'record_decision', key: 'seized_core' },
           ],
         },
         {
@@ -450,32 +623,34 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
           detail: 'Aria rules Omega; showing her the Blue Suns coup guarantees immunity.',
           alignment: 'investigate',
           targetSceneId: 'scene_afterlife_audience',
+          effects: [
+            { type: 'record_decision', key: 'exposed_to_aria' },
+            { type: 'complete_objective', key: 'blue_suns_ledger:warn_afterlife' },
+          ],
         },
       ],
     },
 
-    // 11. Lia'Vael Saved -> Ending 1
     scene_liavael_saved: {
       id: 'scene_liavael_saved',
       locationId: 'district4',
       locationName: 'District 4 Waste Tunnels',
       backgroundId: 'district4_tunnels',
       speaker: 'Lia\'Vael',
-      sprites: [
-        { id: 'lia_vael', name: 'Lia\'Vael', expression: 'friendly', position: 'right' }
-      ],
+      sprites: [{ id: 'lia_vael', name: 'Lia\'Vael', expression: 'friendly', position: 'right' }],
       narration: 'The medi-gel seals the puncture with a cool, antiseptic sizzle. Lia\'Vael slumps against the bulkhead, her purple visor reflecting genuine relief.',
       dialogue: '"Keelah se\'lai... Aunt Shala was right about you. Take the core to the Migrant Fleet shuttle at Dock 22. If my clan analyzes this military data, my Pilgrimage will provide for thousands of our people."',
       isEnding: true,
       endingId: 'pilgrim_rescued',
       onEnterEffects: [
         { type: 'modify_credits', value: 1200 },
+        { type: 'complete_objective', key: 'find_lia_vael:resolve_core' },
+        { type: 'log_world_event', key: 'evt_pilgrim_saved', value: 'Lia\'Vael escorted safely to the Migrant Fleet shuttle.' },
         { type: 'trigger_ending', value: 'pilgrim_rescued' },
       ],
       choices: [],
     },
 
-    // 12. Take Core Force -> Ending 2
     scene_take_core_force: {
       id: 'scene_take_core_force',
       locationId: 'district4',
@@ -489,28 +664,344 @@ export const OMEGA_CAMPAIGN: CampaignPackage = {
       endingId: 'core_sold',
       onEnterEffects: [
         { type: 'modify_credits', value: 2500 },
+        { type: 'complete_objective', key: 'find_lia_vael:resolve_core' },
+        { type: 'modify_faction_reputation', key: 'migrant_fleet', value: -35 },
+        { type: 'log_world_event', key: 'evt_core_auctioned', value: 'Blue Suns optical core sold on Omega black market.' },
         { type: 'trigger_ending', value: 'core_sold' },
       ],
       choices: [],
     },
 
-    // 13. Afterlife Audience -> Ending 3
     scene_afterlife_audience: {
       id: 'scene_afterlife_audience',
       locationId: 'afterlife',
       locationName: 'Afterlife Upper Level',
       backgroundId: 'afterlife_bar',
       speaker: 'Bray',
-      sprites: [],
+      sprites: [{ id: 'bray', name: 'Bray', expression: 'neutral', position: 'right' }],
       narration: 'The pulsating bass of Afterlife vibrates through your boots. Bray, Aria\'s trusted batarian enforcer, inspects the decoded optical core on a datapad. Beyond the VIP glass, Aria gives you a slow, approving nod.',
       dialogue: '"The Queen is pleased, detective. The Blue Suns will find their dock leases revoked and their armory purged by nightfall. Omega remembers who keeps its engines burning."',
+      dialogueVariants: [
+        {
+          id: 'var_afterlife_vorn_pad',
+          conditions: [{ type: 'has_item', key: 'vorn_datapad' }],
+          dialogue: '"Both the optical core AND Vorn\'s signed sweep orders? Impressive work, turian. Aria just doubled your fee—and gave you standing clearance in the VIP lounge."',
+        },
+      ],
       isEnding: true,
       endingId: 'aria_patron',
       onEnterEffects: [
         { type: 'modify_credits', value: 1800 },
+        { type: 'complete_objective', key: 'find_lia_vael:resolve_core' },
+        { type: 'modify_faction_reputation', key: 'aria_court', value: 35 },
+        { type: 'log_world_event', key: 'evt_aria_patron', value: 'Blue Suns coup foiled; detective granted Aria\'s patronage.' },
         { type: 'trigger_ending', value: 'aria_patron' },
       ],
       choices: [],
     },
   },
 };
+
+/**
+ * Default Offline Campaign 2: Shadows of the Presidium (Citadel, 2183 CE)
+ * Second complete offline branching campaign proving multi-campaign platform architecture.
+ */
+export const CITADEL_CAMPAIGN: CampaignPackage = {
+  manifest: {
+    id: 'ghost_in_citadel',
+    title: 'Shadows of the Presidium',
+    author: 'Terminus Protocol Canon Team',
+    version: '3.0.0',
+    engineVersion: '3.0.0',
+    synopsis: 'Citadel, 2183 CE. A covert geth telemetry ping is bouncing off an Embassy communications buoy. As STG field analyst Jondum Raas, trace the mole and contain the breach before Council firewalls collapse.',
+    era: 'Citadel Space, 2183 CE',
+    startingLocationId: 'citadel_presidium',
+    startingSceneId: 'cit_start',
+    startingCredits: 1200,
+    maxInventoryCapacity: 20,
+    startingItems: ['stg_omnitool', 'medi_gel', 'shuriken'],
+    tags: ['espionage', 'citadel', 'salarian', 'geth', 'branching'],
+    createdAt: '2026-12-26T00:00:00Z',
+  },
+  playerDefault: {
+    name: 'Jondum Raas',
+    species: 'Salarian',
+    playerClass: 'Engineer',
+    role: 'STG Field Operator',
+    background: 'Special Tasks Group electronic counter-warfare specialist with a photographic memory and preemptive instinct.',
+    sidearmName: 'M-4 Shuriken SMG',
+    attributes: { combat: 6, tech: 15, biotics: 3, leadership: 9, perception: 13 },
+    skills: { combat: 37, tech: 73, charm: 49, intimidate: 39, investigation: 67, biotics: 15 },
+    level: 1,
+    xp: 0,
+  },
+  factions: {
+    stg: { name: 'Salarian STG', baseReputation: 40 },
+    csec: { name: 'Citadel Security (C-Sec)', baseReputation: 15 },
+    council: { name: 'Citadel Council', baseReputation: 10 },
+  },
+  items: {
+    stg_omnitool: {
+      id: 'stg_omnitool',
+      name: 'STG Logic Omni-Tool',
+      category: 'equipment',
+      description: 'High-frequency intrusion suite calibrated for quantum handshake isolation.',
+      slot: 'omnitool',
+      value: 500,
+    },
+    shuriken: {
+      id: 'shuriken',
+      name: 'M-4 Shuriken SMG',
+      category: 'weapon',
+      description: 'Compact rapid-fire submachine gun suited for embassy security zones.',
+      slot: 'weapon',
+      value: 350,
+    },
+    medi_gel: {
+      id: 'medi_gel',
+      name: 'Medi-Gel',
+      category: 'consumable',
+      description: 'Rapid trauma coagulant. Restores 35% health and 25% barriers.',
+      effect: { health: 35, barriers: 25 },
+      value: 80,
+    },
+    relay_cipher: {
+      id: 'relay_cipher',
+      name: 'Perseus Handshake Cipher',
+      category: 'quest',
+      description: 'Decrypted routing table proving an inside Embassy courier injected the geth beacon.',
+      value: 1500,
+    },
+  },
+  characters: {
+    executor_valen: {
+      id: 'executor_valen',
+      name: 'Commander Valen',
+      species: 'Turian',
+      faction: 'Citadel Security (C-Sec)',
+      personality: 'Methodical, protective of Citadel jurisdiction, skeptical of covert STG shortcuts.',
+      baseDisposition: 10,
+      baseTrust: 5,
+      baseHostility: 10,
+    },
+    courier_nyra: {
+      id: 'courier_nyra',
+      name: 'Nyra T\'Sani',
+      species: 'Asari',
+      faction: 'Citadel Council',
+      personality: 'Poised, evasive diplomatic attaché carrying a compromised relay drive.',
+      baseDisposition: -5,
+      baseTrust: -15,
+      baseHostility: 20,
+    },
+  },
+  locations: {
+    citadel_presidium: {
+      id: 'citadel_presidium',
+      name: 'Citadel Presidium Ring',
+      station: 'The Citadel',
+      description: 'Tranquil artificial waterways, diplomatic embassies, and silent Keepers hiding a digital war beneath.',
+      defaultBackgroundId: 'citadel_presidium',
+      previewUrl: '/src/assets/images/citadel_presidium_1798302407968.jpg',
+      unlockedByDefault: true,
+    },
+    presidium_docks: {
+      id: 'presidium_docks',
+      name: 'Consular Transit Docks',
+      station: 'The Citadel',
+      description: 'Restricted diplomatic berths where embassy couriers clear customs.',
+      defaultBackgroundId: 'omega_dockside',
+      previewUrl: '/src/assets/images/omega_dockside_market_1798302407217.jpg',
+      unlockedByDefault: false,
+    },
+  },
+  missions: [
+    {
+      id: 'cit_contain_breach',
+      title: 'Contain the Signal',
+      description: 'Isolate the geth handshake relay on the Presidium and identify the courier.',
+      autoStart: true,
+      objectives: [
+        { id: 'isolate_buoy', text: 'Analyze the compromised Presidium communications buoy', completed: false },
+        { id: 'resolve_mole', text: 'Confront the courier at the Consular Transit Docks', completed: false },
+      ],
+      rewardEffects: [{ type: 'grant_xp', value: 150 }],
+    },
+  ],
+  endings: {
+    cit_silent_purge: {
+      id: 'cit_silent_purge',
+      title: 'Quiet Victory — Firewall Intact',
+      narrative: 'You purge the geth handshake cleanly without alarming the Citadel public. The STG archives the cipher, and Commander Valen quietly expands C-Sec clearance for your next assignment.',
+      tone: 'triumph',
+    },
+    cit_public_lockdown: {
+      id: 'cit_public_lockdown',
+      title: 'Hard Lockdown — Council Alerted',
+      narrative: 'By forcing a full Embassy lockdown, you seize the compromised relay drive before exfiltration. Relations with the Asari attaché sour, yet every Council defense node remains unbreached.',
+      tone: 'compromise',
+    },
+  },
+  loreReferences: [12, 34, 65],
+  scenes: {
+    cit_start: {
+      id: 'cit_start',
+      locationId: 'citadel_presidium',
+      locationName: 'Citadel Presidium Ring',
+      backgroundId: 'citadel_presidium',
+      speaker: 'Jondum Raas',
+      sprites: [{ id: 'executor_valen', name: 'Commander Valen', expression: 'tense', position: 'right' }],
+      narration: 'Water cascades gently down the curved terraces of the Presidium. Beneath the tranquil surface of diplomats and Keepers, your omni-tool detects anomalous quantum cycles echoing through the diplomatic communications buoy.',
+      dialogue: '"Unacceptable lag in Council firewalls, Commander. Someone routed a Perseus Veil handshake through an Embassy terminal. Preemptive containment required immediately."',
+      choices: [
+        {
+          id: 'cit_trace_tech',
+          label: '[Tech] Run a silent packet trace straight from the buoy',
+          detail: 'Use STG intrusion routines to extract the courier\'s routing key without alerting C-Sec brass.',
+          alignment: 'investigate',
+          targetSceneId: 'cit_docks_trace',
+          skillCheck: {
+            type: 'tech',
+            difficulty: 60,
+            attributeKey: 'tech',
+            successSceneId: 'cit_docks_trace',
+            failureSceneId: 'cit_docks_alerted',
+            successNarration: 'Handshake isolated in 0.4 seconds—routing tag pinned to Consular Dock 7.',
+            failureNarration: 'The malware triggers a decoy alarm, forcing you to move before the courier flees.',
+          },
+          effects: [{ type: 'record_decision', key: 'cit_silent_trace' }],
+        },
+        {
+          id: 'cit_coordinate_csec',
+          label: '[Paragon] Share live telemetry with Commander Valen',
+          detail: 'Build C-Sec trust and seal the Consular Transit Docks legitimately.',
+          alignment: 'paragon',
+          targetSceneId: 'cit_docks_alerted',
+          effects: [
+            { type: 'modify_npc_relationship', key: 'executor_valen', value: 25 },
+            { type: 'modify_faction_reputation', key: 'csec', value: 20 },
+            { type: 'modify_reputation', key: 'paragon', value: 10 },
+            { type: 'record_decision', key: 'cit_shared_with_csec' },
+          ],
+        },
+      ],
+    },
+    cit_docks_trace: {
+      id: 'cit_docks_trace',
+      locationId: 'presidium_docks',
+      locationName: 'Consular Transit Docks',
+      backgroundId: 'omega_dockside',
+      speaker: 'Nyra T\'Sani',
+      sprites: [{ id: 'courier_nyra', name: 'Nyra T\'Sani', expression: 'suspicious', position: 'right' }],
+      narration: 'Using the captured routing tag, you intercept attaché Nyra T\'Sani quietly beside an unmarked diplomatic shuttle before security even blinks.',
+      dialogue: '"STG? Impressive... I never uploaded a virus. I was hired to move a sealed courier core out of Citadel space—if it carries geth code, I was played."',
+      onEnterEffects: [
+        { type: 'unlock_location', value: 'Consular Transit Docks' },
+        { type: 'add_inventory', value: 'relay_cipher' },
+        { type: 'complete_objective', key: 'cit_contain_breach:isolate_buoy' },
+        { type: 'grant_xp', value: 80 },
+      ],
+      choices: [
+        {
+          id: 'cit_end_quiet',
+          label: 'Replace the payload with a harmless STG honey-pot trap',
+          detail: 'Track whoever actually hired her back to their cell.',
+          alignment: 'paragon',
+          targetSceneId: 'cit_ending_quiet',
+          effects: [
+            { type: 'modify_npc_trust', key: 'courier_nyra', value: 30 },
+            { type: 'record_npc_memory', key: 'courier_nyra', value: 'Spared arrest and cooperated with STG counter-trace.' },
+          ],
+        },
+        {
+          id: 'cit_end_lockdown',
+          label: 'Detain the courier and lock down the dock immediately',
+          detail: 'Zero risk policy: no unverified drives leave the Citadel.',
+          alignment: 'renegade',
+          targetSceneId: 'cit_ending_lockdown',
+        },
+      ],
+    },
+    cit_docks_alerted: {
+      id: 'cit_docks_alerted',
+      locationId: 'presidium_docks',
+      locationName: 'Consular Transit Docks',
+      backgroundId: 'omega_dockside',
+      speaker: 'Nyra T\'Sani',
+      sprites: [{ id: 'courier_nyra', name: 'Nyra T\'Sani', expression: 'tense', position: 'right' }],
+      narration: 'Klaxons echo softly behind the reinforced blast doors of Consular Dock 7. C-Sec barricades lock the shuttle gantry as Nyra freezes with her satchel raised.',
+      dialogue: '"I am protected by diplomatic immunity! Wait—why are STG sensors reading active beacon pulses from my briefcase?"',
+      dialogueVariants: [
+        {
+          id: 'var_valen_ally',
+          conditions: [{ type: 'has_decision', key: 'cit_shared_with_csec' }],
+          speaker: 'Commander Valen',
+          sprites: [
+            { id: 'executor_valen', name: 'Commander Valen', expression: 'neutral', position: 'left' },
+            { id: 'courier_nyra', name: 'Nyra T\'Sani', expression: 'tense', position: 'right' },
+          ],
+          dialogue: '"Good call looping C-Sec in, Raas. Our cordon caught the relay signal dead cold before it left the berth."',
+        },
+      ],
+      onEnterEffects: [
+        { type: 'unlock_location', value: 'Consular Transit Docks' },
+        { type: 'complete_objective', key: 'cit_contain_breach:isolate_buoy' },
+        { type: 'grant_xp', value: 70 },
+      ],
+      choices: [
+        {
+          id: 'cit_end_lockdown_2',
+          label: 'Confiscate the relay drive under emergency Council order',
+          detail: 'Close the breach decisively.',
+          alignment: 'tactical',
+          targetSceneId: 'cit_ending_lockdown',
+        },
+        {
+          id: 'cit_end_quiet_2',
+          label: '[Charm] Convince her to unlock the cipher cooperatively',
+          detail: 'Leverage her fear of being framed for a geth attack.',
+          alignment: 'paragon',
+          targetSceneId: 'cit_ending_quiet',
+        },
+      ],
+    },
+    cit_ending_quiet: {
+      id: 'cit_ending_quiet',
+      locationId: 'citadel_presidium',
+      locationName: 'Citadel Presidium Ring',
+      backgroundId: 'citadel_presidium',
+      speaker: 'Narrator',
+      sprites: [],
+      narration: 'The honey-pot signal slips harmlessly toward the outer relays while your STG cipher team maps every node along the route. Not a single civilian on the Presidium ever knows how close the breach came.',
+      dialogue: '',
+      isEnding: true,
+      endingId: 'cit_silent_purge',
+      onEnterEffects: [
+        { type: 'complete_objective', key: 'cit_contain_breach:resolve_mole' },
+        { type: 'modify_credits', value: 1500 },
+        { type: 'trigger_ending', value: 'cit_silent_purge' },
+      ],
+      choices: [],
+    },
+    cit_ending_lockdown: {
+      id: 'cit_ending_lockdown',
+      locationId: 'presidium_docks',
+      locationName: 'Consular Transit Docks',
+      backgroundId: 'omega_dockside',
+      speaker: 'Narrator',
+      sprites: [],
+      narration: 'C-Sec tech teams isolate the compromised drive inside a Faraday containment vault. The Citadel stays safe—and the Council knows the STG acts before the shot is fired.',
+      dialogue: '',
+      isEnding: true,
+      endingId: 'cit_public_lockdown',
+      onEnterEffects: [
+        { type: 'complete_objective', key: 'cit_contain_breach:resolve_mole' },
+        { type: 'modify_credits', value: 900 },
+        { type: 'trigger_ending', value: 'cit_public_lockdown' },
+      ],
+      choices: [],
+    },
+  },
+};
+
+export const DEFAULT_CAMPAIGNS: CampaignPackage[] = [OMEGA_CAMPAIGN, CITADEL_CAMPAIGN];

@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
-import { GameState, StoryModule, PlayerChoice } from './types/game';
-import { CampaignPackage, CampaignEnding } from './types/campaign';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { GameState, PlayerCharacter, PlayerChoice } from './types/game';
+import { CampaignPackage, CampaignEnding, CampaignLocation } from './types/campaign';
 import { LoreEntry, loadLorebook, buildDynamicLoreContext } from './lorebook/loreEngine';
-import { DEFAULT_MODULES, ModuleManager } from './components/ModuleManager';
+import { ModuleManager } from './components/ModuleManager';
 import { TopBar } from './components/TopBar';
 import { StageBackground } from './components/StageBackground';
 import { CharacterSpriteRenderer } from './components/CharacterSpriteRenderer';
@@ -10,112 +10,78 @@ import { DialogueBox } from './components/DialogueBox';
 import { StatusSidebar } from './components/StatusSidebar';
 import { MapDrawer } from './components/MapDrawer';
 import { CodexDrawer } from './components/CodexDrawer';
-import { CampaignStudio } from './components/CampaignStudio';
+import { CharacterCreatorModal } from './components/CharacterCreatorModal';
 import { sound } from './utils/audio';
 
 import { OMEGA_CAMPAIGN } from './engine/defaultCampaigns';
-import { executeSceneTransition, findSceneForLocation } from './engine/storyGraph';
+import {
+  getAllInstalledCampaigns,
+  installCampaignPackage,
+  removeCustomCampaign,
+} from './engine/campaignStore';
+import {
+  createInitialCampaignState,
+  equipInventoryItem,
+  executeSceneTransition,
+  findSceneForLocation,
+  useInventoryConsumable,
+} from './engine/storyGraph';
 import { parsePlayerAction } from './engine/actionParser';
-import { saveToSlot, loadFromSlot, getSaveContainer } from './engine/saveManager';
-import { convertCampaignToLegacyModule, convertLegacyModuleToCampaign } from './engine/campaignPackage';
+import {
+  saveToSlot,
+  saveAutosave,
+  loadFromSlotDetailed,
+  getSaveContainer,
+} from './engine/saveManager';
 import { Award, RotateCcw } from 'lucide-react';
 
-const STORAGE_KEY_MODULES = 'me_terminus_modules_v1';
+// Lazy-load Campaign Studio so ordinary gameplay remains lightweight on mobile
+const CampaignStudio = lazy(() =>
+  import('./components/CampaignStudio').then(m => ({ default: m.CampaignStudio }))
+);
 
 export default function App() {
-  // Lorebook entries
   const [loreEntries, setLoreEntries] = useState<LoreEntry[]>([]);
   const [loreLoaded, setLoreLoaded] = useState<boolean>(false);
 
-  // Active Offline Campaign Package
-  const [activeCampaign, setActiveCampaign] = useState<CampaignPackage>(OMEGA_CAMPAIGN);
-
-  // Active Campaign Ending (if reached)
+  // Installed Campaigns (built-in + validated local DLC packages)
+  const [campaigns, setCampaigns] = useState<CampaignPackage[]>(() => getAllInstalledCampaigns());
+  const [activeCampaign, setActiveCampaign] = useState<CampaignPackage>(() => getAllInstalledCampaigns()[0] || OMEGA_CAMPAIGN);
   const [currentEnding, setCurrentEnding] = useState<CampaignEnding | null>(null);
 
-  // Story Modules (for legacy compatibility and DLC listing)
-  const [modules, setModules] = useState<StoryModule[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_MODULES);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return [...DEFAULT_MODULES, ...parsed];
-      }
-    } catch {
-      // Ignore
-    }
-    return DEFAULT_MODULES;
-  });
-
-  const [currentModuleId, setCurrentModuleId] = useState<string>(OMEGA_CAMPAIGN.manifest.id);
-
-  // Game State initialization from active campaign starting scene
-  const [gameState, setGameState] = useState<GameState>(() => {
-    const startScene = OMEGA_CAMPAIGN.scenes[OMEGA_CAMPAIGN.manifest.startingSceneId];
-    return {
-      missionId: OMEGA_CAMPAIGN.manifest.id,
-      campaignId: OMEGA_CAMPAIGN.manifest.id,
-      missionTitle: OMEGA_CAMPAIGN.manifest.title,
-      missionEra: OMEGA_CAMPAIGN.manifest.era,
-      currentLocation: startScene.locationName,
-      backgroundId: startScene.backgroundId,
-      player: { ...OMEGA_CAMPAIGN.playerDefault },
-      barriers: 100,
-      health: 100,
-      sidearmHeat: 15,
-      credits: 950,
-      clues: [
-        'Lia\'Vael nar Idenna arrived on Omega 48 hours ago on a scrap shuttle',
-        'Tried to fence a locked Blue Suns optical core to volus broker Doran',
-        'Suit transponder died 36 hours ago in District 4 conduit G-14'
-      ],
-      unlockedLocations: ['Goza Dockside Market'],
-      turnHistory: [],
-      currentTurn: {
-        location: startScene.locationName,
-        backgroundId: startScene.backgroundId,
-        speaker: startScene.speaker,
-        sprites: startScene.sprites,
-        narration: startScene.narration,
-        dialogue: startScene.dialogue,
-        choices: startScene.choices.map(c => ({
-          id: c.id,
-          label: c.label,
-          detail: c.detail,
-          alignment: c.alignment || 'tactical'
-        })),
-      },
-      activeLoreIds: [],
-      activeSceneId: startScene.id,
-      flags: {},
-      npcRelationships: { doran: 0, lia_vael: 30 },
-      reputation: { paragon: 0, renegade: 0 },
-      inventory: ['Omni-Tool Scanner', 'M-6 Carnifex'],
-    };
-  });
+  // Authoritative GameState initialized cleanly via the engine
+  const [gameState, setGameState] = useState<GameState>(() =>
+    createInitialCampaignState(getAllInstalledCampaigns()[0] || OMEGA_CAMPAIGN)
+  );
 
   const [isThinking, setIsThinking] = useState<boolean>(false);
   const [hasSavedGame, setHasSavedGame] = useState<boolean>(false);
+  const [systemNotice, setSystemNotice] = useState<string | null>(null);
 
-  // Drawers & Modals
+  // Hideable Panels & Drawers (all start closed so the story owns the screen on mobile)
+  const [isHudOpen, setIsHudOpen] = useState<boolean>(false);
   const [isMapOpen, setIsMapOpen] = useState<boolean>(false);
   const [isCodexOpen, setIsCodexOpen] = useState<boolean>(false);
   const [isModulesOpen, setIsModulesOpen] = useState<boolean>(false);
   const [isStudioOpen, setIsStudioOpen] = useState<boolean>(false);
+  const [creatorCampaign, setCreatorCampaign] = useState<CampaignPackage | null>(null);
 
-  // Custom location background overrides
   const [customBackgrounds, setCustomBackgrounds] = useState<Record<string, string>>({});
 
-  // 1. Load SillyTavern lorebook and saved games on mount
-  useEffect(() => {
-    async function initLore() {
-      const entries = await loadLorebook();
-      setLoreEntries(entries);
-      setLoreLoaded(true);
-    }
-    initLore();
+  const flashNotice = useCallback((msg: string) => {
+    setSystemNotice(msg);
+    setTimeout(() => setSystemNotice(prev => (prev === msg ? null : prev)), 3200);
+  }, []);
 
-    // Check saved game in multi-slot container
+  // 1. Load offline lorebook & detect existing saves
+  useEffect(() => {
+    let cancelled = false;
+    loadLorebook().then(entries => {
+      if (!cancelled) {
+        setLoreEntries(entries);
+        setLoreLoaded(true);
+      }
+    });
     try {
       const container = getSaveContainer();
       if (Object.keys(container.slots).length > 0) {
@@ -124,13 +90,15 @@ export default function App() {
     } catch {
       // Ignore
     }
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Compute active lore context whenever turn changes
+  // 2. Dynamic Codex context sync
   useEffect(() => {
     if (!loreLoaded || loreEntries.length === 0) return;
-
-    const activeChars = gameState.currentTurn.sprites.map(s => s.name);
+    const activeChars = (gameState.currentTurn.sprites || []).map(s => s.name);
     const recent = gameState.turnHistory.slice(-3).map(t => t.text);
     const { activeEntries } = buildDynamicLoreContext(loreEntries, {
       location: gameState.currentLocation,
@@ -139,20 +107,73 @@ export default function App() {
       playerInput: gameState.turnHistory[gameState.turnHistory.length - 1]?.action || '',
     });
 
-    setGameState(prev => ({
-      ...prev,
-      activeLoreIds: activeEntries.map(e => e.id)
-    }));
-  }, [gameState.currentTurn, loreLoaded, loreEntries]);
+    const nextIds = activeEntries.map(e => e.id);
+    setGameState(prev => {
+      const same =
+        prev.activeLoreIds.length === nextIds.length &&
+        prev.activeLoreIds.every((id, idx) => id === nextIds[idx]);
+      return same ? prev : { ...prev, activeLoreIds: nextIds };
+    });
+  }, [gameState.activeSceneId, gameState.currentLocation, loreLoaded, loreEntries]);
 
-  // Choice Selection (100% Deterministic Offline Story Graph Execution)
+  // 3. Safe background/suspend autosave (browser tabs & Android WebView lifecycle)
+  useEffect(() => {
+    const persistNow = () => {
+      try {
+        saveAutosave(gameState);
+        setHasSavedGame(true);
+      } catch {
+        // Ignore quota errors
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') persistNow();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', persistNow);
+    window.addEventListener('app-background', persistNow);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', persistNow);
+      window.removeEventListener('app-background', persistNow);
+    };
+  }, [gameState]);
+
+  // 4. Android back button & browser back dismissal for drawers/modals
+  const closeTopOverlay = useCallback((): boolean => {
+    if (creatorCampaign) { setCreatorCampaign(null); return true; }
+    if (isStudioOpen) { setIsStudioOpen(false); return true; }
+    if (isCodexOpen) { setIsCodexOpen(false); return true; }
+    if (isMapOpen) { setIsMapOpen(false); return true; }
+    if (isModulesOpen) { setIsModulesOpen(false); return true; }
+    if (isHudOpen) { setIsHudOpen(false); return true; }
+    if (currentEnding) { setCurrentEnding(null); return true; }
+    return false;
+  }, [creatorCampaign, isStudioOpen, isCodexOpen, isMapOpen, isModulesOpen, isHudOpen, currentEnding]);
+
+  useEffect(() => {
+    const onAndroidBack = (e: Event) => {
+      if (closeTopOverlay()) {
+        e.preventDefault();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeTopOverlay();
+    };
+    window.addEventListener('android-back', onAndroidBack);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('android-back', onAndroidBack);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [closeTopOverlay]);
+
+  // Deterministic Offline Choice Execution
   const handleSelectChoice = useCallback((choice: PlayerChoice) => {
-    sound.playChoiceSelect();
     const currentSceneId = gameState.activeSceneId || activeCampaign.manifest.startingSceneId;
     const currentScene = activeCampaign.scenes[currentSceneId];
-
     const matchingStoryChoice = currentScene?.choices.find(c => c.id === choice.id) || null;
-    const targetSceneId = matchingStoryChoice?.targetSceneId || currentSceneId;
+    const targetSceneId = matchingStoryChoice?.targetSceneId || '';
 
     const result = executeSceneTransition(
       activeCampaign,
@@ -162,7 +183,11 @@ export default function App() {
       gameState
     );
 
-    // Audio SFX cues based on results
+    if (!result.ok) {
+      flashNotice(result.error || 'Action could not be completed.');
+      return;
+    }
+
     if (result.nextGameState.barriers < gameState.barriers || result.nextGameState.health < gameState.health) {
       sound.playBarrierFlare();
     }
@@ -171,25 +196,22 @@ export default function App() {
     }
 
     setGameState(result.nextGameState);
+    saveAutosave(result.nextGameState);
+    setHasSavedGame(true);
+
     if (result.ending) {
       setCurrentEnding(result.ending);
     }
-  }, [activeCampaign, gameState]);
+  }, [activeCampaign, gameState, flashNotice]);
 
-  // Freeform Input Execution: Honest Offline Action Parser with optional AI enhancement
+  // Honest Offline Action Parser (+ optional server GM enhancement only if unrecognized & available)
   const handleSubmitFreeform = useCallback(async (actionText: string) => {
     const currentSceneId = gameState.activeSceneId || activeCampaign.manifest.startingSceneId;
     const currentScene = activeCampaign.scenes[currentSceneId];
     if (!currentScene) return;
 
-    const parsedAction = parsePlayerAction(
-      actionText,
-      currentScene,
-      currentScene.choices,
-      gameState
-    );
+    const parsedAction = parsePlayerAction(actionText, currentScene, currentScene.choices, gameState);
 
-    // If matches a high-confidence choice, execute it deterministically!
     if (parsedAction.type === 'match_choice' && parsedAction.matchedChoice) {
       handleSelectChoice({
         id: parsedAction.matchedChoice.id,
@@ -200,9 +222,8 @@ export default function App() {
       return;
     }
 
-    // If tactical scan or travel intent, render the observation without breaking state
     if (parsedAction.type === 'tactical_scan' || parsedAction.type === 'travel_intent') {
-      sound.playSelect();
+      sound.playChoiceSelect();
       setGameState(prev => ({
         ...prev,
         currentTurn: {
@@ -211,98 +232,84 @@ export default function App() {
         },
         turnHistory: [
           ...prev.turnHistory,
-          {
-            speaker: prev.player.name,
-            text: '',
-            action: actionText,
-            location: prev.currentLocation,
-          },
-        ],
+          { speaker: prev.player.name, text: '', action: actionText, location: prev.currentLocation },
+        ].slice(-80),
       }));
       return;
     }
 
-    // Fallback: Query server GM endpoint if available, or apply contextual response
-    setIsThinking(true);
-    try {
-      const response = await fetch('/api/gemini/gm-turn', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mission: {
-            title: gameState.missionTitle,
-            era: gameState.missionEra,
-            premise: activeCampaign.manifest.synopsis,
-          },
-          playerCharacter: gameState.player,
-          turnHistory: gameState.turnHistory,
-          playerAction: actionText,
-          currentLocation: gameState.currentLocation,
-          discoveredClues: gameState.clues,
-        }),
-      });
-
-      const resJson = await response.json();
-      if (resJson.success && resJson.data) {
-        const nextTurn = resJson.data;
-        setGameState(prev => ({
-          ...prev,
-          currentTurn: {
-            location: nextTurn.location || prev.currentLocation,
-            backgroundId: nextTurn.backgroundId || prev.backgroundId,
-            speaker: nextTurn.speaker || 'Narrator',
-            sprites: nextTurn.sprites || [],
-            narration: nextTurn.narration,
-            dialogue: nextTurn.dialogue || '',
-            choices: nextTurn.choices || prev.currentTurn.choices,
-          },
-          turnHistory: [
-            ...prev.turnHistory,
-            { speaker: prev.currentTurn.speaker, text: prev.currentTurn.narration },
-            { speaker: prev.player.name, text: '', action: actionText },
-          ],
-        }));
-      } else {
-        throw new Error('Fallback to parser guidance');
+    // Attempt optional Gemini GM only when browser is online
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      setIsThinking(true);
+      try {
+        const res = await fetch('/api/gemini/gm-turn', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mission: {
+              title: gameState.missionTitle,
+              era: gameState.missionEra,
+              premise: activeCampaign.manifest.synopsis,
+            },
+            playerCharacter: gameState.player,
+            turnHistory: gameState.turnHistory,
+            playerAction: actionText,
+            currentLocation: gameState.currentLocation,
+            discoveredClues: gameState.clues,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.success && data.data) {
+          setGameState(prev => ({
+            ...prev,
+            currentTurn: {
+              ...prev.currentTurn,
+              narration: data.data.narration || prev.currentTurn.narration,
+              dialogue: data.data.dialogue || '',
+            },
+            turnHistory: [
+              ...prev.turnHistory,
+              { speaker: prev.player.name, text: '', action: actionText, location: prev.currentLocation },
+            ].slice(-80),
+          }));
+          return;
+        }
+      } catch {
+        // Offline / API unconfigured — fall through to honest offline parser response
+      } finally {
+        setIsThinking(false);
       }
-    } catch {
-      // Offline fallback narration
-      setGameState(prev => ({
-        ...prev,
-        currentTurn: {
-          ...prev.currentTurn,
-          narration: parsedAction.responseNarration || `Directive noted. Choose an action vector to advance.`,
-        },
-      }));
-    } finally {
-      setIsThinking(false);
     }
+
+    setGameState(prev => ({
+      ...prev,
+      currentTurn: {
+        ...prev.currentTurn,
+        narration: parsedAction.responseNarration || 'Action not recognized by offline parser. Choose an available option or type "scan".',
+      },
+    }));
   }, [activeCampaign, gameState, handleSelectChoice]);
 
-  // Travel via Station Nav Drawer (Explicit destination synchronization)
-  const handleTravelToLocation = useCallback((loc: { id: string; name: string; defaultBackgroundId: string }) => {
+  // Explicit Location Travel synced cleanly with story graph
+  const handleTravelToLocation = useCallback((loc: CampaignLocation) => {
     sound.playTransit();
     setIsMapOpen(false);
+    const destScene = findSceneForLocation(activeCampaign, loc.name, gameState);
 
-    // Explicitly pass destination location into story engine
-    const destinationScene = findSceneForLocation(activeCampaign, loc.name, gameState);
-
-    if (destinationScene) {
+    if (destScene) {
       const result = executeSceneTransition(
         activeCampaign,
-        destinationScene.id,
+        destScene.id,
         null,
         `Transited to ${loc.name}`,
-        {
-          ...gameState,
-          currentLocation: loc.name,
-          backgroundId: loc.defaultBackgroundId,
-        }
+        { ...gameState, currentLocation: loc.name, backgroundId: loc.defaultBackgroundId }
       );
-      setGameState(result.nextGameState);
-      if (result.ending) setCurrentEnding(result.ending);
+      if (result.ok) {
+        setGameState(result.nextGameState);
+        saveAutosave(result.nextGameState);
+        if (result.ending) setCurrentEnding(result.ending);
+      }
     } else {
-      // Direct update if no specific scene mapped
       setGameState(prev => ({
         ...prev,
         currentLocation: loc.name,
@@ -311,7 +318,6 @@ export default function App() {
     }
   }, [activeCampaign, gameState]);
 
-  // Custom scene background assignment
   const handleSetCustomBackground = (locId: string, url: string) => {
     setCustomBackgrounds(prev => ({ ...prev, [locId]: url }));
     if (gameState.backgroundId === locId) {
@@ -319,242 +325,185 @@ export default function App() {
     }
   };
 
-  // Switch Story Module
-  const handleSelectModule = (mod: StoryModule) => {
-    setCurrentModuleId(mod.id);
-    const converted = convertLegacyModuleToCampaign(mod);
-    setActiveCampaign(converted);
-    setCurrentEnding(null);
+  // Authoritative Inventory Actions
+  const handleUseConsumable = useCallback((itemId: string) => {
+    const res = useInventoryConsumable(activeCampaign, gameState, itemId);
+    if (res.ok) {
+      setGameState(res.nextGameState);
+      saveAutosave(res.nextGameState);
+    } else if (res.error) {
+      flashNotice(res.error);
+    }
+  }, [activeCampaign, gameState, flashNotice]);
 
-    const startScene = converted.scenes[converted.manifest.startingSceneId];
-    setGameState({
-      missionId: mod.id,
-      campaignId: mod.id,
-      missionTitle: mod.title,
-      missionEra: mod.era,
-      currentLocation: mod.location,
-      backgroundId: mod.initialTurn.backgroundId,
-      player: { ...mod.playerDefault },
-      barriers: 100,
-      health: 100,
-      sidearmHeat: 10,
-      credits: 1000,
-      clues: [
-        `Deployment briefing: ${mod.synopsis}`,
-        `Operational zone confirmed: ${mod.location}`
-      ],
-      unlockedLocations: [...mod.unlockedLocations],
-      turnHistory: [],
-      currentTurn: { ...mod.initialTurn },
-      activeLoreIds: [],
-      activeSceneId: startScene?.id || 'scene_start',
-      flags: {},
-      npcRelationships: {},
-      reputation: { paragon: 0, renegade: 0 },
-      inventory: ['Omni-Tool Scanner', mod.playerDefault.sidearmName],
-    });
-  };
+  const handleEquipItem = useCallback((itemId: string) => {
+    const res = equipInventoryItem(activeCampaign, gameState, itemId);
+    if (res.ok) {
+      setGameState(res.nextGameState);
+      saveAutosave(res.nextGameState);
+    } else if (res.error) {
+      flashNotice(res.error);
+    }
+  }, [activeCampaign, gameState, flashNotice]);
 
-  // Install custom CampaignPackage from CampaignStudio
-  const handleInstallCampaign = (pkg: CampaignPackage) => {
+  // Launch campaign (quick default OR open Character Creator)
+  const startCampaign = useCallback((pkg: CampaignPackage, customPlayer?: PlayerCharacter) => {
     setActiveCampaign(pkg);
-    setCurrentModuleId(pkg.manifest.id);
     setCurrentEnding(null);
+    const freshState = createInitialCampaignState(pkg, customPlayer);
+    setGameState(freshState);
+    saveAutosave(freshState);
+    setHasSavedGame(true);
+  }, []);
 
-    const legacy = convertCampaignToLegacyModule(pkg);
-    setModules(prev => [legacy, ...prev.filter(m => m.id !== legacy.id)]);
+  const handleLaunchCampaign = useCallback((pkg: CampaignPackage, customize: boolean) => {
+    if (customize) {
+      setCreatorCampaign(pkg);
+    } else {
+      startCampaign(pkg);
+    }
+  }, [startCampaign]);
 
-    const startScene = pkg.scenes[pkg.manifest.startingSceneId] || Object.values(pkg.scenes)[0];
-    const newChoices = (startScene?.choices || []).map(c => ({
-      id: c.id,
-      label: c.label,
-      detail: c.detail,
-      alignment: c.alignment || 'tactical',
-    }));
+  const handleInstallCampaign = useCallback((pkg: CampaignPackage) => {
+    const res = installCampaignPackage(pkg);
+    if (res.ok) {
+      const refreshed = getAllInstalledCampaigns();
+      setCampaigns(refreshed);
+      startCampaign(pkg);
+    }
+    return res;
+  }, [startCampaign]);
 
-    setGameState({
-      missionId: pkg.manifest.id,
-      campaignId: pkg.manifest.id,
-      missionTitle: pkg.manifest.title,
-      missionEra: pkg.manifest.era,
-      currentLocation: startScene.locationName,
-      backgroundId: startScene.backgroundId,
-      player: { ...pkg.playerDefault },
-      barriers: 100,
-      health: 100,
-      sidearmHeat: 10,
-      credits: 1000,
-      clues: [`Briefing: ${pkg.manifest.synopsis}`],
-      unlockedLocations: Object.values(pkg.locations).map(l => l.name),
-      turnHistory: [],
-      currentTurn: {
-        location: startScene.locationName,
-        backgroundId: startScene.backgroundId,
-        speaker: startScene.speaker,
-        sprites: startScene.sprites,
-        narration: startScene.narration,
-        dialogue: startScene.dialogue,
-        choices: newChoices,
-      },
-      activeLoreIds: [],
-      activeSceneId: startScene.id,
-      flags: {},
-      npcRelationships: {},
-      reputation: { paragon: 0, renegade: 0 },
-      inventory: [pkg.playerDefault.sidearmName],
-    });
-  };
+  const handleRemoveCampaign = useCallback((campaignId: string) => {
+    if (removeCustomCampaign(campaignId)) {
+      const refreshed = getAllInstalledCampaigns();
+      setCampaigns(refreshed);
+      if (activeCampaign.manifest.id === campaignId && refreshed[0]) {
+        startCampaign(refreshed[0]);
+      }
+      flashNotice('Custom campaign removed.');
+    }
+  }, [activeCampaign, startCampaign, flashNotice]);
 
-  // Add new Custom Module / DLC
-  const handleAddNewModule = (newMod: StoryModule) => {
-    const updated = [newMod, ...modules.filter(m => m.id !== newMod.id)];
-    setModules(updated);
-    try {
-      const customOnes = updated.filter(m => m.isDlc);
-      localStorage.setItem(STORAGE_KEY_MODULES, JSON.stringify(customOnes));
-    } catch {
-      // Ignore
+  // Save / Load handlers with corruption & repair diagnostics
+  const handleSaveGame = (slotId: string = 'slot_1') => {
+    if (saveToSlot(slotId, gameState)) {
+      setHasSavedGame(true);
+    } else {
+      flashNotice('Could not save game state.');
     }
   };
 
-  // Multi-slot Save / Load Game handlers
-  const handleSaveGame = (slotId: string = 'slot_1') => {
-    const success = saveToSlot(slotId, gameState);
-    if (success) setHasSavedGame(true);
-  };
-
   const handleLoadGame = (slotId: string = 'slot_1') => {
-    const loaded = loadFromSlot(slotId, gameState);
-    if (loaded) {
-      setGameState(loaded);
-      setCurrentEnding(null);
+    const result = loadFromSlotDetailed(slotId, gameState);
+    if (result.status === 'missing') {
+      flashNotice(`Slot ${slotId} is empty.`);
+      return;
+    }
+    if (result.status === 'corrupted' || !result.state) {
+      flashNotice(result.error || 'Save file corrupted. Original data preserved.');
+      return;
+    }
+
+    // Switch active campaign if loaded save belongs to another installed campaign
+    const savedCampaignId = result.state.campaignId || result.state.missionId;
+    const matchedCampaign = campaigns.find(c => c.manifest.id === savedCampaignId);
+    if (matchedCampaign) {
+      setActiveCampaign(matchedCampaign);
+    }
+    setGameState(result.state);
+    setCurrentEnding(null);
+    if (result.status === 'repaired') {
+      flashNotice('Save loaded with minor integrity repairs.');
     }
   };
 
   const handleRestartMission = () => {
-    if (activeCampaign.manifest.id === OMEGA_CAMPAIGN.manifest.id) {
-      const startScene = OMEGA_CAMPAIGN.scenes[OMEGA_CAMPAIGN.manifest.startingSceneId];
-      setCurrentEnding(null);
-      setGameState({
-        missionId: OMEGA_CAMPAIGN.manifest.id,
-        campaignId: OMEGA_CAMPAIGN.manifest.id,
-        missionTitle: OMEGA_CAMPAIGN.manifest.title,
-        missionEra: OMEGA_CAMPAIGN.manifest.era,
-        currentLocation: startScene.locationName,
-        backgroundId: startScene.backgroundId,
-        player: { ...OMEGA_CAMPAIGN.playerDefault },
-        barriers: 100,
-        health: 100,
-        sidearmHeat: 15,
-        credits: 950,
-        clues: [
-          'Lia\'Vael nar Idenna arrived on Omega 48 hours ago on a scrap shuttle',
-          'Tried to fence a locked Blue Suns optical core to volus broker Doran',
-          'Suit transponder died 36 hours ago in District 4 conduit G-14'
-        ],
-        unlockedLocations: ['Goza Dockside Market'],
-        turnHistory: [],
-        currentTurn: {
-          location: startScene.locationName,
-          backgroundId: startScene.backgroundId,
-          speaker: startScene.speaker,
-          sprites: startScene.sprites,
-          narration: startScene.narration,
-          dialogue: startScene.dialogue,
-          choices: startScene.choices.map(c => ({
-            id: c.id,
-            label: c.label,
-            detail: c.detail,
-            alignment: c.alignment || 'tactical'
-          })),
-        },
-        activeLoreIds: [],
-        activeSceneId: startScene.id,
-        flags: {},
-        npcRelationships: { doran: 0, lia_vael: 30 },
-        reputation: { paragon: 0, renegade: 0 },
-        inventory: ['Omni-Tool Scanner', 'M-6 Carnifex'],
-      });
-    } else {
-      const mod = modules.find(m => m.id === currentModuleId) || modules[0];
-      handleSelectModule(mod);
-    }
+    startCampaign(activeCampaign);
   };
 
+  const activeMissionCount = Object.values(gameState.missionStates || {}).filter(m => m.status === 'active').length;
   const currentBgSrc = customBackgrounds[gameState.backgroundId] || gameState.customBackgroundUrl;
+  const campaignLocations = Object.values(activeCampaign.locations || {});
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#070b12] text-slate-100 flex flex-col select-none">
-      {/* 3-Zone Top Bar */}
+    <div className="relative w-screen h-[100dvh] overflow-hidden bg-[#070b12] text-slate-100 flex flex-col select-none">
+      {/* Compact Mobile-First Top Bar */}
       <TopBar
         onOpenMap={() => setIsMapOpen(true)}
         onOpenCodex={() => setIsCodexOpen(true)}
         onOpenModules={() => setIsModulesOpen(true)}
         onOpenStudio={() => setIsStudioOpen(true)}
-        onNewMission={() => setIsStudioOpen(true)}
+        onToggleHud={() => setIsHudOpen(prev => !prev)}
+        barriers={gameState.barriers}
+        health={gameState.health}
+        activeMissionCount={activeMissionCount}
         loreCount={loreEntries.length}
       />
 
-      {/* Main Visual Novel Full-Viewport Stage */}
-      <main className="relative flex-1 w-full h-[calc(100vh-3.5rem)] mt-14 overflow-hidden flex flex-col justify-end">
-        {/* Dynamic Scene Background with Cross-fade */}
+      {/* Full-Viewport Narrative Stage */}
+      <main className="relative flex-1 w-full pt-14 overflow-hidden flex flex-col justify-end">
         <StageBackground
           backgroundId={gameState.backgroundId}
           customBackgroundUrl={currentBgSrc}
         />
 
-        {/* Layered Character Sprites (Left & Right) with Expression States */}
         <CharacterSpriteRenderer sprites={gameState.currentTurn.sprites || []} />
 
-        {/* Bottom Dialogue Box with Species Nameplate, Typewriter, Choices & Freeform Input */}
+        {systemNotice && (
+          <div className="relative z-40 mx-auto mb-2 px-3.5 py-1.5 bg-amber-950/90 border border-amber-500/70 text-amber-200 font-mono text-xs rounded shadow-lg max-w-[92vw] text-center">
+            {systemNotice}
+          </div>
+        )}
+
         <DialogueBox
           speaker={gameState.currentTurn.speaker}
           narration={gameState.currentTurn.narration}
           dialogue={gameState.currentTurn.dialogue}
           choices={gameState.currentTurn.choices || []}
           isThinking={isThinking}
+          feedback={gameState.lastFeedback}
           onSelectChoice={handleSelectChoice}
           onSubmitFreeform={handleSubmitFreeform}
         />
 
-        {/* Collapsible Tactical HUD / Status Sidebar with Multi-Slot Saves & Alignment */}
-        <StatusSidebar
-          gameState={gameState}
-          onSaveGame={handleSaveGame}
-          onLoadGame={handleLoadGame}
-          onRestartMission={handleRestartMission}
-          hasSavedGame={hasSavedGame}
-        />
-
-        {/* Ending Debrief Modal */}
+        {/* Ending Debrief Overlay */}
         {currentEnding && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-            <div className="relative w-full max-w-xl bg-slate-950 border-2 border-amber-500 rounded p-6 shadow-2xl text-slate-100 space-y-4">
+          <div className="absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/82 backdrop-blur-md">
+            <div className="w-full max-w-lg bg-slate-950 border-2 border-amber-500 rounded p-5 sm:p-6 shadow-2xl space-y-4">
               <div className="flex items-center gap-2 text-amber-400 font-mono text-xs uppercase tracking-wider">
-                <Award className="w-4 h-4" />
-                <span>Mission Debriefing · {currentEnding.tone.toUpperCase()} ENDING</span>
+                <Award className="w-4 h-4 shrink-0" />
+                <span>Campaign Ending · {currentEnding.tone}</span>
               </div>
-              <h2 className="text-xl font-bold font-mono tracking-wide text-amber-300">
+              <h2 className="text-xl font-display font-bold tracking-wide text-amber-300">
                 {currentEnding.title}
               </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                {currentEnding.narrative}
-              </p>
-              <div className="pt-3 border-t border-slate-800 flex justify-end gap-3">
+              <p className="text-sm text-slate-300 leading-relaxed">{currentEnding.narrative}</p>
+              <div className="pt-3 border-t border-slate-800 flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setCurrentEnding(null)}
-                  className="px-4 py-2 rounded text-xs font-mono text-slate-400 hover:text-slate-200"
+                  className="min-h-[42px] px-4 py-2 text-xs font-mono text-slate-400 hover:text-slate-200"
                 >
-                  Continue Free Roam
+                  Inspect State
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentEnding(null);
+                    setIsModulesOpen(true);
+                  }}
+                  className="min-h-[42px] px-4 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 font-mono text-xs uppercase font-bold rounded"
+                >
+                  Campaigns
                 </button>
                 <button
                   type="button"
                   onClick={handleRestartMission}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded bg-amber-500 hover:bg-amber-400 text-black font-mono text-xs uppercase font-bold tracking-wider transition"
+                  className="min-h-[42px] flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-400 text-black font-mono text-xs uppercase font-bold rounded"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Restart Mission
+                  Replay
                 </button>
               </div>
             </div>
@@ -562,17 +511,32 @@ export default function App() {
         )}
       </main>
 
-      {/* Galactic Nav & Station Sectors Drawer */}
+      {/* Hideable Mobile-First Field Terminal Drawer */}
+      <StatusSidebar
+        isOpen={isHudOpen}
+        onClose={() => setIsHudOpen(false)}
+        gameState={gameState}
+        campaign={activeCampaign}
+        onSaveGame={handleSaveGame}
+        onLoadGame={handleLoadGame}
+        onRestartMission={handleRestartMission}
+        onUseConsumable={handleUseConsumable}
+        onEquipItem={handleEquipItem}
+        hasSavedGame={hasSavedGame}
+      />
+
       <MapDrawer
         isOpen={isMapOpen}
         onClose={() => setIsMapOpen(false)}
+        locations={campaignLocations}
+        currentLocationName={gameState.currentLocation}
         currentLocationId={gameState.backgroundId}
         unlockedLocations={gameState.unlockedLocations}
+        exploredAreas={gameState.worldState?.exploredAreas}
         onTravelToLocation={handleTravelToLocation}
         onSetCustomBackground={handleSetCustomBackground}
       />
 
-      {/* Citadel Galactic Codex & Lorebook Drawer */}
       <CodexDrawer
         isOpen={isCodexOpen}
         onClose={() => setIsCodexOpen(false)}
@@ -580,22 +544,39 @@ export default function App() {
         activeEntryIds={gameState.activeLoreIds}
       />
 
-      {/* Story Modules, DLC & Custom Mission Builder */}
       <ModuleManager
         isOpen={isModulesOpen}
         onClose={() => setIsModulesOpen(false)}
-        modules={modules}
-        currentModuleId={currentModuleId}
-        onSelectModule={handleSelectModule}
-        onAddNewModule={handleAddNewModule}
+        campaigns={campaigns}
+        currentCampaignId={activeCampaign.manifest.id}
+        onLaunchCampaign={handleLaunchCampaign}
+        onInstallCampaign={handleInstallCampaign}
+        onRemoveCampaign={handleRemoveCampaign}
+        onOpenStudio={() => setIsStudioOpen(true)}
       />
 
-      {/* AI Campaign Studio Modal */}
-      <CampaignStudio
-        isOpen={isStudioOpen}
-        onClose={() => setIsStudioOpen(false)}
-        onInstallCampaign={handleInstallCampaign}
+      <CharacterCreatorModal
+        isOpen={Boolean(creatorCampaign)}
+        campaign={creatorCampaign}
+        onClose={() => setCreatorCampaign(null)}
+        onStartWithCharacter={startCampaign}
       />
+
+      {isStudioOpen && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[55] flex items-center justify-center bg-black/80 text-cyan-300 font-mono text-xs uppercase">
+              Loading Campaign Studio...
+            </div>
+          }
+        >
+          <CampaignStudio
+            isOpen={isStudioOpen}
+            onClose={() => setIsStudioOpen(false)}
+            onInstallCampaign={handleInstallCampaign}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
