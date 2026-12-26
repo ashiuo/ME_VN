@@ -563,3 +563,115 @@ Make the application meaningfully more playable, more persistent, more extensibl
 Preserve what works. Fix what is broken. Build what is missing.
 
 Then verify it.
+
+# ADDENDUM — MOBILE-FIRST UX, LIGHTWEIGHT PERFORMANCE & ANDROID BUILDS
+
+This project is being built **mobile-first**, not desktop-first with a responsive layout added afterward.
+
+The primary target is a comfortable, polished mobile experience, especially on Android devices. Desktop support is important, but mobile usability takes priority.
+
+## 1. Mobile-First Interface
+
+Design every screen and interaction around mobile constraints first.
+
+- Use responsive layouts that adapt naturally to different screen sizes and orientations.
+- Give content room to breathe. Avoid cramped layouts, excessive borders, tightly packed buttons, and oversized information panels.
+- Prioritize readable typography, comfortable spacing, and touch-friendly controls.
+- Avoid tiny icons, dense toolbars, and interactions that require pixel-perfect tapping.
+- Keep important gameplay information visible without overwhelming the screen.
+- Use progressive disclosure: show essential information first and reveal secondary details when requested.
+
+The interface should feel like a polished mobile RPG, not a desktop dashboard squeezed into a phone.
+
+## 2. Menus Must Breathe
+
+Menus, drawers, journals, inventories, character sheets, mission panels, codex entries, and other secondary interfaces should be **hideable and accessible when needed**.
+
+Implement sensible patterns such as:
+
+- Collapsible navigation.
+- Slide-in panels and drawers.
+- Expandable sections.
+- Contextual overlays.
+- Bottom sheets where appropriate.
+- Tabbed secondary information.
+- Clear back and close actions.
+
+Do not permanently occupy valuable gameplay space with panels that are only occasionally needed.
+
+The player should be able to focus on the story and bring up supporting information whenever necessary.
+
+Opening a panel should not unnecessarily reset the current scene, dialogue, scroll position, or gameplay state.
+
+Avoid stacking too many overlays. Maintain a clear navigation hierarchy and make it obvious how to return to the game.
+
+## 3. Keep the Application Lightweight
+
+Performance and resource consumption matter.
+
+- Avoid unnecessary dependencies.
+- Avoid excessive DOM rendering and unnecessary component updates.
+- Lazy-load nonessential screens and large campaign content where appropriate.
+- Keep animations subtle and efficient.
+- Avoid memory leaks and unbounded state accumulation.
+- Optimize images and other campaign assets.
+- Avoid loading the entire Campaign Studio when the player is simply playing a campaign.
+- Keep AI authoring functionality separate from the ordinary gameplay runtime.
+- Avoid background processing that drains mobile battery without a clear purpose.
+
+The application should remain responsive on ordinary Android hardware, not just modern desktop computers.
+
+## 4. Android Packaging — Gradle Build Is Required
+
+The project must have a working Android build path.
+
+Inspect the existing project to determine whether an Android wrapper or Gradle configuration already exists. Preserve and improve it where possible.
+
+If no Android build configuration exists, implement an appropriate Android packaging solution compatible with the existing React + TypeScript + Vite application. Prefer a lightweight solution such as Capacitor if appropriate rather than rewriting the application as a native Android project.
+
+Requirements:
+
+- A valid Android Gradle project.
+- Gradle wrapper included in the repository.
+- A build configuration that can produce a debug APK.
+- A release build configuration suitable for generating a signed APK or Android App Bundle.
+- Correct application ID, versioning, and Android SDK configuration.
+- Local asset packaging so installed campaigns and gameplay work offline.
+- Correct Android back-button behavior for drawers, dialogs, and navigation.
+- Safe handling of application backgrounding and resuming.
+- Persistent save behavior when the app is suspended or closed.
+
+The project must be buildable through Gradle, not merely runnable in a browser.
+
+Provide clear build commands and verify the Android build if the environment supports it.
+
+At minimum, the intended debug build command should be documented, for example:
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+The resulting APK should be available at the standard Gradle output location:
+
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Do not claim an APK was generated unless the build actually succeeded and the file exists.
+
+## 5. Final UX Acceptance Criteria
+
+Before considering the work complete, verify that:
+
+1. The primary gameplay screen works comfortably on a phone.
+2. Dialogue and choices are readable and easy to tap.
+3. Menus and secondary panels can be opened and dismissed easily.
+4. The main gameplay area is not permanently crowded by unnecessary interface elements.
+5. Navigation behaves correctly with Android's back button.
+6. The application handles backgrounding and resuming without losing progress.
+7. The application does not require an internet connection for ordinary gameplay.
+8. The Android Gradle project can produce a debug APK.
+9. The application remains lightweight and responsive.
+
+**Design principle:** The story is the main attraction. The interface should support the experience, not compete with it. Give the player space, show information when it matters, and hide everything else until it is needed.
