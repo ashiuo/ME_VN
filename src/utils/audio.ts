@@ -70,6 +70,10 @@ class SoundEngine {
 
   // Omni-tool choice selection
   public playChoiceSelect() {
+    this.playSelect();
+  }
+
+  public playSelect() {
     if (this.isMuted) return;
     this.initContext();
     if (!this.ctx) return;

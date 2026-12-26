@@ -5,6 +5,7 @@ interface Props {
   onOpenMap: () => void;
   onOpenCodex: () => void;
   onOpenModules: () => void;
+  onOpenStudio?: () => void;
   onNewMission: () => void;
   loreCount: number;
 }
@@ -13,6 +14,7 @@ export const TopBar: React.FC<Props> = ({
   onOpenMap,
   onOpenCodex,
   onOpenModules,
+  onOpenStudio,
   onNewMission,
   loreCount,
 }) => {
@@ -54,6 +56,17 @@ export const TopBar: React.FC<Props> = ({
           <Layers className="w-3.5 h-3.5 text-purple-400" />
           <span>Modules &amp; DLC</span>
         </button>
+
+        {onOpenStudio && (
+          <button
+            type="button"
+            onClick={onOpenStudio}
+            className="hover:text-amber-400 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
+          >
+            <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_6px_#22d3ee]" />
+            <span>AI Studio</span>
+          </button>
+        )}
       </nav>
 
       {/* Zone 3: 1 primary action */}

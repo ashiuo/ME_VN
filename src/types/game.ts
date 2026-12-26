@@ -67,6 +67,12 @@ export interface GameState {
   }>;
   currentTurn: TurnState;
   activeLoreIds: Array<number | string>;
+  flags?: Record<string, boolean | string | number>;
+  npcRelationships?: Record<string, number>;
+  reputation?: { paragon: number; renegade: number };
+  inventory?: string[];
+  activeSceneId?: string;
+  campaignId?: string;
 }
 
 export interface StoryModule {

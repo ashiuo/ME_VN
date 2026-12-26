@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GameState } from '../types/game';
 import { sound } from '../utils/audio';
 import { 
@@ -14,13 +14,16 @@ import {
   ChevronRight, 
   ChevronLeft,
   Radio,
-  UserCheck
+  UserCheck,
+  Award
 } from 'lucide-react';
+import { getSlotList } from '../engine/saveManager';
+import { SaveSlot } from '../types/campaign';
 
 interface Props {
   gameState: GameState;
-  onSaveGame: () => void;
-  onLoadGame: () => void;
+  onSaveGame: (slotId?: string) => void;
+  onLoadGame: (slotId?: string) => void;
   onRestartMission: () => void;
   hasSavedGame: boolean;
 }
@@ -36,6 +39,12 @@ export const StatusSidebar: React.FC<Props> = ({
   const [isMuted, setIsMuted] = useState<boolean>(sound.getMuted());
   const [isAmbientOn, setIsAmbientOn] = useState<boolean>(sound.isAmbientOn());
   const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<string>('slot_1');
+  const [slots, setSlots] = useState<SaveSlot[]>([]);
+
+  useEffect(() => {
+    setSlots(getSlotList());
+  }, [gameState, saveToast]);
 
   const toggleSound = () => {
     const nextMuted = !isMuted;
@@ -50,17 +59,21 @@ export const StatusSidebar: React.FC<Props> = ({
 
   const handleSave = () => {
     sound.playChoiceSelect();
-    onSaveGame();
-    setSaveToast('GAME SAVED');
+    onSaveGame(selectedSlot);
+    setSaveToast(`SAVED TO ${selectedSlot.toUpperCase()}`);
+    setSlots(getSlotList());
     setTimeout(() => setSaveToast(null), 2200);
   };
 
   const handleLoad = () => {
     sound.playChoiceSelect();
-    onLoadGame();
-    setSaveToast('GAME LOADED');
+    onLoadGame(selectedSlot);
+    setSaveToast(`LOADED ${selectedSlot.toUpperCase()}`);
     setTimeout(() => setSaveToast(null), 2200);
   };
+
+  const paragon = gameState.reputation?.paragon ?? 0;
+  const renegade = gameState.reputation?.renegade ?? 0;
 
   return (
     <div className="fixed top-14 sm:top-16 right-0 z-40 transition-transform duration-300 flex items-start">
@@ -174,6 +187,36 @@ export const StatusSidebar: React.FC<Props> = ({
             </div>
           </div>
 
+          {/* Reputation: Paragon & Renegade */}
+          {(paragon > 0 || renegade > 0) && (
+            <div className="mb-4 p-2 bg-slate-900/60 border border-slate-800 rounded space-y-1.5">
+              <div className="text-[10px] font-mono text-slate-400 uppercase flex items-center gap-1">
+                <Award className="w-3 h-3 text-cyan-400" />
+                Morality Alignment
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
+                <div>
+                  <div className="flex justify-between text-cyan-400 mb-0.5">
+                    <span>Paragon</span>
+                    <span>{paragon}</span>
+                  </div>
+                  <div className="w-full h-1 bg-slate-950 rounded overflow-hidden">
+                    <div className="h-full bg-cyan-400" style={{ width: `${Math.min(100, paragon * 5)}%` }} />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-rose-400 mb-0.5">
+                    <span>Renegade</span>
+                    <span>{renegade}</span>
+                  </div>
+                  <div className="w-full h-1 bg-slate-950 rounded overflow-hidden">
+                    <div className="h-full bg-rose-500" style={{ width: `${Math.min(100, renegade * 5)}%` }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Credits & Agent Dossier */}
           <div className="mb-4 grid grid-cols-2 gap-2">
             <div className="p-2 bg-slate-900/60 border border-slate-800 rounded">
@@ -230,8 +273,28 @@ export const StatusSidebar: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Save / Load / Restart Actions */}
-          <div className="pt-3 border-t border-slate-800/80 space-y-1.5">
+          {/* Save / Load / Multi-Slot Management */}
+          <div className="pt-3 border-t border-slate-800/80 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 uppercase">
+              <span>Save Slot:</span>
+              <div className="flex items-center gap-1">
+                {(['slot_1', 'slot_2', 'slot_3'] as const).map(s => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSelectedSlot(s)}
+                    className={`px-1.5 py-0.5 rounded border ${
+                      selectedSlot === s
+                        ? 'border-amber-400 bg-amber-950/60 text-amber-300 font-bold'
+                        : 'border-slate-800 text-slate-500 hover:text-slate-300'
+                    }`}
+                  >
+                    {s.replace('slot_', 'S')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -245,7 +308,7 @@ export const StatusSidebar: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={handleLoad}
-                disabled={!hasSavedGame}
+                disabled={!hasSavedGame && slots.length === 0}
                 className="w-full px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 border border-slate-700 hover:border-cyan-400/70 text-slate-200 font-display uppercase tracking-wider text-xs flex items-center justify-center gap-1.5 transition-colors me-corner-clip"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
