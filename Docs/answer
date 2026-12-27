@@ -1,38 +1,30 @@
-### 1. Root Causes Found & Fixed
+### 1. Root Cause & Fix
 
-- **Missing `package-lock.json` (CI failure in `actions/setup-node`)**: Only `bun.lock` existed, causing `cache: 'npm'` to fail before install. Generated a valid `lockfileVersion: 3` `package-lock.json` (207 packages) matching `package.json`.
-- **Strict `npm ci` peer conflict (`ERESOLVE`)**: `package.json` specified `"esbuild": "^0.25.0"`, conflicting with `vite@8.4.6` (`peerOptional esbuild: "^0.27.0 || ^0.28.0"`) and `tsx@4.23.16` (`esbuild: "~0.28.0"`). Updated `esbuild` to `"^0.28.0"` and verified `npm ci --dry-run` passes cleanly with zero conflicts.
-- **Removed unsafe install fallback in `.github/workflows/build-apk.yml`**: Replaced `npm ci || npm install` with strict `npm ci`, bumped `node-version` to `'22'` (matching Vite 8.4.6 `engines: ^20.19.0 || >=22.12.0`), added explicit `cache-dependency-path: 'package-lock.json'`, verified `android/app/src/main/assets/public/index.html` after sync, added Android SDK API 34 verification (`sdkmanager` + `android/local.properties`), added Gradle 8.7 wrapper bootstrapping & `./gradlew --version` verification, and asserted `app-debug.apk` exists before uploading artifacts (`if-no-files-found: error`).
-- **Fixed a real Java compile bug in `MainActivity.java`**: `WebViewAssetLoader.AssetsPathHandler` is a `final` class in `androidx.webkit:webkit:1.11.0`, so the previous anonymous subclass would have failed `javac` on GitHub Actions. Replaced it with composition via a `WebViewAssetLoader.PathHandler` lambda.
-- **Gradle 8.7 & release signing hygiene**: Replaced deprecated `rootProject.buildDir` with `rootProject.layout.buildDirectory` in `android/build.gradle`, added optional environment-variable-only release signing in `android/app/build.gradle` (no hardcoded keys or fabricated signed APK), and added `android/local.properties` to `.gitignore`.
+- **Kotlin stdlib duplicate-class conflict (`kotlin-stdlib 1.8.22` vs `kotlin-stdlib-jdk8 1.6.21`)**:
+  - `android/app/build.gradle` declares three direct AndroidX dependencies: `androidx.appcompat:appcompat:1.7.0`, `androidx.activity:activity:1.9.1`, and `androidx.webkit:webkit:1.11.0`.
+  - In Kotlin 1.8+, `kotlin-stdlib-jdk7` and `kotlin-stdlib-jdk8` classes were merged into `kotlin-stdlib`. When newer AndroidX artifacts pull `kotlin-stdlib:1.8.22` while an older transitive AndroidX dependency still requests `kotlin-stdlib-jdk8:1.6.21` (typically via older `lifecycle`/`fragment` transitive pins), Gradle leaves `kotlin-stdlib-jdk8` at `1.6.21` and `checkDebugDuplicateClasses` fails because both JARs ship the same Kotlin classes.
+  - Because `java`, `gradle`, and `ANDROID_HOME` are not installed in this container, I could not run `./gradlew :app:dependencies` here to print the exact winning transitive node. Instead, I added a diagnostic step to `.github/workflows/build-apk.yml` that runs `./gradlew :app:dependencyInsight --dependency kotlin-stdlib-jdk8 --configuration debugRuntimeClasspath` and prints the resolved `org.jetbrains.kotlin` / `androidx.*` dependency lines during the CI run.
+- **Proper alignment fix in `android/app/build.gradle`** (no library exclusions):
+  - Added `implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')` to align `kotlin-stdlib`, `kotlin-stdlib-common`, `kotlin-stdlib-jdk7`, and `kotlin-stdlib-jdk8` to `1.8.22`.
+  - Added explicit `constraints` for `org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22` and `org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22` so Gradle upgrades older transitive `1.6.21` artifacts to the `1.8.22` empty compatibility stubs cleanly without excluding any runtime classes.
+  - Preserved `androidx.appcompat:appcompat:1.7.0`, `androidx.activity:activity:1.9.1`, and `androidx.webkit:webkit:1.11.0` (`WebViewAssetLoader`) and existing release signing configuration untouched.
 
-### 2. Files Modified / Created
+### 2. Files Modified
 
-- `package-lock.json` (new, `lockfileVersion: 3`, 207 packages)
-- `package.json` (`esbuild`: `^0.25.0` → `^0.28.0`)
-- `.github/workflows/build-apk.yml` (strict `npm ci`, Node 22, SDK 34 check, Gradle 8.7 wrapper check, APK assertions)
-- `android/app/src/main/java/com/terminusprotocol/game/MainActivity.java` (fixed `final AssetsPathHandler` subclass compile error)
-- `android/build.gradle` (`rootProject.layout.buildDirectory`)
-- `android/app/build.gradle` (optional env-var `signingConfig` for release)
-- `.gitignore` (added `android/local.properties`)
-- `Docs/answer` (this delivery report)
+- `android/app/build.gradle` (added `kotlin-bom:1.8.22` platform + `jdk7`/`jdk8` alignment constraints)
+- `.github/workflows/build-apk.yml` (added `Verify resolved Kotlin stdlib versions` step logging `dependencyInsight` and filtered `dependencies`)
+- `Docs/answer` (this report)
 
 ### 3. Checks Executed & Results
 
-- `npm ci --dry-run --no-audit --no-fund`: **Passed (exit code 0)**
 - `npm run lint` (`tsc --noEmit`): **Passed (0 errors)**
-- `npm test`: **48/48 passed, 0 failed** (~2.9s)
-- `npm run build` (`vite build`): **Passed in 614ms** (`CampaignStudio`: `39.15 kB`, main bundle: `662.38 kB` / `186.88 kB` gzipped)
-- `npm run android:sync`: **Passed** (9 files synced to `android/app/src/main/assets/public/`; `index.html` confirmed present)
+- `npm test`: **48/48 passed, 0 failed** (~1.9s)
+- `npm run build` (`vite build`): **Passed in 628ms** (`CampaignStudio`: `39.15 kB`, main bundle: `662.38 kB` / `186.88 kB` gzipped)
+- `npm run android:sync`: **Passed** (9 files synced to `android/app/src/main/assets/public/`)
 - `compile_applet` & `lint_applet`: **Both succeeded (0 errors)**
 
-### 4. Git / Commit Status
+### 4. Commit Hash & APK Verification Status (Honest Limitations)
 
-- This container workspace has no `.git` repository (`fatal: not a git repository`), so I cannot inspect `ashiuo/ME_VN` directly or create a commit hash here. Push/sync these updated files (especially `package-lock.json`, `package.json`, `.github/workflows/build-apk.yml`, and `android/`) to `main` in `ashiuo/ME_VN`.
-
-### 5. Remaining Limitations (Honest Status)
-
-- `java`, `gradle`, and `ANDROID_HOME` are **not installed** in this container (`NO_JAVA`, `NO_GRADLE`, `ANDROID_HOME=UNSET`), so:
-  - `android/gradlew`, `android/gradlew.bat`, and `android/gradle/wrapper/gradle-wrapper.jar` were **not** fabricated here (`android/gradle/wrapper/gradle-wrapper.properties` is present and pinned to Gradle `8.7`).
-  - `./gradlew assembleDebug` could **not** be executed here, and `android/app/build/outputs/apk/debug/app-debug.apk` does **not** exist in this container.
-- The updated GitHub Actions workflow in `.github/workflows/build-apk.yml` automatically generates the real Gradle 8.7 wrapper files on GitHub's `ubuntu-latest` runner (or you can generate and commit them once locally with `cd android && gradle wrapper --gradle-version 8.7`), compiles `app-debug.apk`, verifies it exists, and uploads it as the downloadable `TerminusProtocol-Android-APK` artifact.
+- **No `.git` repository in this container**: I cannot inspect commit `30d71776ec9aed4ce798eea9853d622bb0ccb864` on `main` or create a commit hash here.
+- **No JDK / Gradle / Android SDK in this container**: `./gradlew dependencies`, `./gradlew assembleDebug`, and `./gradlew assembleRelease` could **not** be executed here, and `android/app/build/outputs/apk/debug/app-debug.apk` does **not** exist in this container.
+- Push `android/app/build.gradle` and `.github/workflows/build-apk.yml` to `main` to run the GitHub Actions build, inspect the logged `dependencyInsight` output, and confirm `app-debug.apk` builds and uploads as the `TerminusProtocol-Android-APK` artifact.

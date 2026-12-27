@@ -96,6 +96,12 @@ jobs:
           chmod +x gradlew
           ./gradlew --version
 
+      - name: Verify resolved Kotlin stdlib versions
+        working-directory: android
+        run: |
+          ./gradlew :app:dependencyInsight --dependency kotlin-stdlib-jdk8 --configuration debugRuntimeClasspath || true
+          ./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep -E "org\.jetbrains\.kotlin|androidx\.(appcompat|activity|webkit|lifecycle|fragment|core)" || true
+
       - name: Build Debug APK
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_type == 'debug' || inputs.build_type == 'all' }}
         working-directory: android

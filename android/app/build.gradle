@@ -60,6 +60,20 @@ android {
 }
 
 dependencies {
+    // Align all Kotlin stdlib artifacts (stdlib, stdlib-common, jdk7, jdk8) to 1.8.22.
+    // Kotlin 1.8+ merged jdk7/jdk8 into kotlin-stdlib; upgrading older transitive
+    // jdk7/jdk8 (e.g. 1.6.21) to the 1.8.22 compatibility stubs eliminates duplicate
+    // classes safely without excluding any runtime libraries.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    constraints {
+        implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22') {
+            because 'Align kotlin-stdlib-jdk7 with kotlin-stdlib 1.8.22 to prevent duplicate classes'
+        }
+        implementation('org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22') {
+            because 'Align kotlin-stdlib-jdk8 with kotlin-stdlib 1.8.22 to prevent duplicate classes'
+        }
+    }
+
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.activity:activity:1.9.1'
     implementation 'androidx.webkit:webkit:1.11.0'
