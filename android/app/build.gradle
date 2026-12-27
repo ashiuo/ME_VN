@@ -16,6 +16,24 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    def hasReleaseSigning = [
+        System.getenv('ANDROID_KEYSTORE_PATH'),
+        System.getenv('ANDROID_KEYSTORE_PASSWORD'),
+        System.getenv('ANDROID_KEY_ALIAS'),
+        System.getenv('ANDROID_KEY_PASSWORD')
+    ].every { it != null && !it.trim().isEmpty() }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
@@ -24,6 +42,9 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

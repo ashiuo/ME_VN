@@ -1,36 +1,38 @@
-### 1. What Changed
+### 1. Root Causes Found & Fixed
 
-Created the automated GitHub Actions CI/CD workflow (`.github/workflows/build-apk.yml`) to compile and publish the Android APK directly on GitHub without requiring any local JDK, Android SDK, or Gradle installation.
+- **Missing `package-lock.json` (CI failure in `actions/setup-node`)**: Only `bun.lock` existed, causing `cache: 'npm'` to fail before install. Generated a valid `lockfileVersion: 3` `package-lock.json` (207 packages) matching `package.json`.
+- **Strict `npm ci` peer conflict (`ERESOLVE`)**: `package.json` specified `"esbuild": "^0.25.0"`, conflicting with `vite@8.4.6` (`peerOptional esbuild: "^0.27.0 || ^0.28.0"`) and `tsx@4.23.16` (`esbuild: "~0.28.0"`). Updated `esbuild` to `"^0.28.0"` and verified `npm ci --dry-run` passes cleanly with zero conflicts.
+- **Removed unsafe install fallback in `.github/workflows/build-apk.yml`**: Replaced `npm ci || npm install` with strict `npm ci`, bumped `node-version` to `'22'` (matching Vite 8.4.6 `engines: ^20.19.0 || >=22.12.0`), added explicit `cache-dependency-path: 'package-lock.json'`, verified `android/app/src/main/assets/public/index.html` after sync, added Android SDK API 34 verification (`sdkmanager` + `android/local.properties`), added Gradle 8.7 wrapper bootstrapping & `./gradlew --version` verification, and asserted `app-debug.apk` exists before uploading artifacts (`if-no-files-found: error`).
+- **Fixed a real Java compile bug in `MainActivity.java`**: `WebViewAssetLoader.AssetsPathHandler` is a `final` class in `androidx.webkit:webkit:1.11.0`, so the previous anonymous subclass would have failed `javac` on GitHub Actions. Replaced it with composition via a `WebViewAssetLoader.PathHandler` lambda.
+- **Gradle 8.7 & release signing hygiene**: Replaced deprecated `rootProject.buildDir` with `rootProject.layout.buildDirectory` in `android/build.gradle`, added optional environment-variable-only release signing in `android/app/build.gradle` (no hardcoded keys or fabricated signed APK), and added `android/local.properties` to `.gitignore`.
 
-The workflow:
-- Triggers automatically on push or pull requests to `main`/`master`, as well as on-demand via the **Run workflow** button (`workflow_dispatch` with choice of `debug`, `release`, or `all`).
-- Runs `npm test` and `npm run lint` (`tsc --noEmit`) to ensure zero regressions before building.
-- Runs `npm run build` and `npm run android:sync` to compile the Vite web bundle and sync production assets into `android/app/src/main/assets/public/`.
-- Sets up JDK 17 (`actions/setup-java@v4`) and Gradle 8.7 (`gradle/actions/setup-gradle@v4`).
-- Bootstraps `gradle wrapper --gradle-version 8.7` if missing and builds `./gradlew assembleDebug --stacktrace` (and `./gradlew assembleRelease` when triggered).
-- Uploads `TerminusProtocol-v3.0.0-debug.apk` via `actions/upload-artifact@v4` (ready to install directly onto Android devices).
-- Updated `.gitignore` to exclude Gradle caches, Android build folders, and `.apk`/`.aab` files.
-- Updated `Docs/ANDROID_BUILD.md` and `Docs/latest_answer.md` with GitHub Actions build steps.
+### 2. Files Modified / Created
 
-### 2. Important Files Modified / Created
+- `package-lock.json` (new, `lockfileVersion: 3`, 207 packages)
+- `package.json` (`esbuild`: `^0.25.0` → `^0.28.0`)
+- `.github/workflows/build-apk.yml` (strict `npm ci`, Node 22, SDK 34 check, Gradle 8.7 wrapper check, APK assertions)
+- `android/app/src/main/java/com/terminusprotocol/game/MainActivity.java` (fixed `final AssetsPathHandler` subclass compile error)
+- `android/build.gradle` (`rootProject.layout.buildDirectory`)
+- `android/app/build.gradle` (optional env-var `signingConfig` for release)
+- `.gitignore` (added `android/local.properties`)
+- `Docs/answer` (this delivery report)
 
-- `.github/workflows/build-apk.yml` (New GitHub Actions CI/CD workflow)
-- `.gitignore` (Added `android/.gradle/`, `android/app/build/`, `build-artifacts/`, `*.apk`, `*.aab`)
-- `Docs/ANDROID_BUILD.md` (Added automated GitHub Actions instructions)
-- `Docs/latest_answer.md` (Updated delivery documentation)
+### 3. Checks Executed & Results
 
-### 3. Tests Executed & Results
-
-- `npm test`: **48/48 passed, 0 failed** (duration: ~2.0s)
+- `npm ci --dry-run --no-audit --no-fund`: **Passed (exit code 0)**
 - `npm run lint` (`tsc --noEmit`): **Passed (0 errors)**
-- `npm run build` (`vite build`): **Passed in 620ms** (`CampaignStudio` chunk: 39.15 kB, main bundle: 662.38 kB / 186.88 kB gzipped)
-- `npm run android:sync`: **Passed** (Synced 9 production assets from `dist/` → `android/app/src/main/assets/public/`)
-- AI Studio `compile_applet` & `lint_applet`: **Both succeeded with 0 errors**
+- `npm test`: **48/48 passed, 0 failed** (~2.9s)
+- `npm run build` (`vite build`): **Passed in 614ms** (`CampaignStudio`: `39.15 kB`, main bundle: `662.38 kB` / `186.88 kB` gzipped)
+- `npm run android:sync`: **Passed** (9 files synced to `android/app/src/main/assets/public/`; `index.html` confirmed present)
+- `compile_applet` & `lint_applet`: **Both succeeded (0 errors)**
 
-### 4. Commit Hash
+### 4. Git / Commit Status
 
-- No git repository exists in this container workspace (`fatal: not a git repository`), so no commit hash was generated.
+- This container workspace has no `.git` repository (`fatal: not a git repository`), so I cannot inspect `ashiuo/ME_VN` directly or create a commit hash here. Push/sync these updated files (especially `package-lock.json`, `package.json`, `.github/workflows/build-apk.yml`, and `android/`) to `main` in `ashiuo/ME_VN`.
 
-### 5. Remaining Limitations
+### 5. Remaining Limitations (Honest Status)
 
-- Building the APK inside this container is unavailable because `java` and `ANDROID_HOME` are not installed in the container environment. The workflow in `.github/workflows/build-apk.yml` executes on GitHub's `ubuntu-latest` runner where JDK 17 and Android SDK 34 are fully provisioned. Once pushed to GitHub, navigate to the **Actions** tab to download your compiled APK artifact.
+- `java`, `gradle`, and `ANDROID_HOME` are **not installed** in this container (`NO_JAVA`, `NO_GRADLE`, `ANDROID_HOME=UNSET`), so:
+  - `android/gradlew`, `android/gradlew.bat`, and `android/gradle/wrapper/gradle-wrapper.jar` were **not** fabricated here (`android/gradle/wrapper/gradle-wrapper.properties` is present and pinned to Gradle `8.7`).
+  - `./gradlew assembleDebug` could **not** be executed here, and `android/app/build/outputs/apk/debug/app-debug.apk` does **not** exist in this container.
+- The updated GitHub Actions workflow in `.github/workflows/build-apk.yml` automatically generates the real Gradle 8.7 wrapper files on GitHub's `ubuntu-latest` runner (or you can generate and commit them once locally with `cd android && gradle wrapper --gradle-version 8.7`), compiles `app-debug.apk`, verifies it exists, and uploads it as the downloadable `TerminusProtocol-Android-APK` artifact.

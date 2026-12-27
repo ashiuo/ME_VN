@@ -39,18 +39,15 @@ public class MainActivity extends AppCompatActivity {
         webView.setBackgroundColor(Color.parseColor("#030712"));
         setContentView(webView);
 
+        final WebViewAssetLoader.AssetsPathHandler assetsHandler = new WebViewAssetLoader.AssetsPathHandler(this);
         assetLoader = new WebViewAssetLoader.Builder()
                 .setDomain("appassets.androidplatform.net")
-                .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this) {
-                    @Nullable
-                    @Override
-                    public WebResourceResponse handle(@NonNull String path) {
-                        String normalized = path.startsWith("/") ? path.substring(1) : path;
-                        if (normalized.isEmpty()) {
-                            normalized = "index.html";
-                        }
-                        return super.handle("public/" + normalized);
+                .addPathHandler("/", path -> {
+                    String normalized = path.startsWith("/") ? path.substring(1) : path;
+                    if (normalized.isEmpty()) {
+                        normalized = "index.html";
                     }
+                    return assetsHandler.handle("public/" + normalized);
                 })
                 .build();
 
