@@ -56,11 +56,22 @@ test('actionParser - recognizes travel intent toward unlocked sectors', () => {
   const res = parsePlayerAction('go to District 4 Waste Tunnels', scene, scene.choices, dummyGameState);
   assert.equal(res.type, 'travel_intent');
   assert.ok(res.responseNarration?.includes('District 4 Waste Tunnels'));
+  assert.ok(res.responseNarration?.includes('Menu → Map'));
+});
+
+test('actionParser - avoids accidental short-string and partial-word matches', () => {
+  const scene = OMEGA_CAMPAIGN.scenes.scene_dockside_interrogation;
+  const resShort = parsePlayerAction('a', scene, scene.choices, dummyGameState);
+  assert.equal(resShort.type, 'unrecognized');
+
+  const resPartial = parsePlayerAction('repaying nothing to scarecrow', scene, scene.choices, dummyGameState);
+  assert.equal(resPartial.type, 'unrecognized');
 });
 
 test('actionParser - provides honest contextual feedback for unrecognized actions', () => {
   const scene = OMEGA_CAMPAIGN.scenes.scene_dockside_interrogation;
   const res = parsePlayerAction('make a sandwich and dance', scene, scene.choices, dummyGameState);
   assert.equal(res.type, 'unrecognized');
-  assert.ok(res.responseNarration?.includes('Tactical directive'));
+  assert.ok(res.responseNarration?.includes('not recognized offline'));
+  assert.ok(res.responseNarration?.includes('scan'));
 });

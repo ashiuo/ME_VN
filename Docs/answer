@@ -1,39 +1,46 @@
-# Refinement Complete — Terminus Protocol
+# Follow-Up Refinement Pass Complete — Terminus Protocol
 
-The app has been reorganized into four clear, calm layers without adding new RPG mechanics, AI features, campaign content, or dependencies.
+The targeted correction and cleanup pass from `Docs/prompt.md` is complete. No redesign, new RPG mechanics, new AI features, or dependency upgrades were introduced.
 
 ## What Changed
 
-1. **Main Menu (new launch screen)**
-   - The app now opens on a full-viewport atmospheric Main Menu instead of auto-launching into a campaign.
-   - **Continue** appears only when a valid saved game exists in storage.
-   - Includes **New Campaign**, **Load Game**, **Campaign Library**, and **Settings**.
+1. **Separated Campaign Installation from Launching**
+   - `handleInstallCampaign()` in `src/App.tsx` now validates and installs the package, refreshes the installed campaign list, and shows a confirmation notice without calling `startCampaign()`.
+   - Importing or installing from **Campaign Library** keeps the player in the Campaign Library; launching requires an explicit Play / Customize action.
+   - **Campaign Studio** (`src/components/CampaignStudio.tsx`) renamed its button to **Install to Campaign Library** (`handleInstallToLibrary`) and returns to the Campaign Library on successful install without auto-launching.
 
-2. **Gameplay Screen**
-   - Simplified top bar (`Terminus Protocol` wordmark to return to the menu, plus one discreet **Menu** button).
-   - Cleaner stage backdrop (scanlines removed, softer vignette) and calmer sprites (expression bracket tags, corner boxes, and ping/pulse animations removed).
-   - Calm dialogue panel with optional typing animation, selectable text size (`compact`, `standard`, `large`), distinct choice styling, and a collapsible `"Type a command"` input.
+2. **Simplified Gameplay Menu Home View**
+   - Cleaned up `src/components/StatusSidebar.tsx` so the initial menu view displays only the campaign title and concise rows: **Character**, **Inventory**, **Missions**, **Codex**, **Map**, **Save / Load**, **Settings**, and **Return to Main Menu**.
+   - Removed the raw stat strip and secondary numeric subtext from the home view while keeping all detailed stats, attributes, skills, faction standings, contacts, clues, inventory actions, missions, and save/load controls intact inside their sub-views.
 
-3. **Gameplay Menu**
-   - Consolidated slide-in drawer organizing **Character**, **Inventory**, **Missions**, **Codex**, **Map**, **Save / Load**, **Settings**, and **Return to Main Menu**.
-   - Android back / `Escape` closes the topmost overlay first, returns from active gameplay to the Main Menu (saving automatically), and only exits from the Main Menu.
-   - Background/suspend autosaves now run only during active gameplay.
+3. **Clarified Offline Command Handling**
+   - Updated `src/engine/actionParser.ts` to require at least 3 characters for substring choice matching and use word-boundary checks for keywords so short or partial words do not accidentally trigger choices.
+   - Updated the travel hint to reference **Menu → Map** (instead of the old top-right nav drawer label).
+   - Made unrecognized command feedback honest about what works offline (authored choices, matching choice keywords, `"scan"`, or `"go to <unlocked location>"`).
+   - Updated `handleSubmitFreeform()` in `src/App.tsx` to preserve scene narration on travel hints and unrecognized/offline commands (reporting via notice instead), and added an 8-second `AbortController` timeout alongside `finally { setIsThinking(false); }` so loading indicators always terminate.
 
-4. **Campaign Library, Campaign Studio & Offline Behavior**
-   - **Campaign Library** keeps both built-in campaigns, custom DLC install/remove, and JSON import/export intact with cleaner styling.
-   - **Campaign Studio** was moved out of the main tab bar into a clearly secondary **Authoring & Development** footer (and inside **Settings**).
-   - Relative `/api/*` AI requests in both gameplay freeform input and **Campaign Studio** are skipped cleanly in standalone offline runtimes (`appassets.androidplatform.net`, `file:`, `capacitor:`, or `navigator.onLine === false`) with honest offline messaging.
-   - Updated HTML meta and `metadata.json` descriptions to reflect the offline-first game accurately (app name unchanged).
-   - Updated `Docs/ANDROID_BUILD.md` with the 4-layer architecture and offline behavior.
+4. **Cleaned Project Identity & Version Alignment**
+   - Updated `package.json` and root fields of `package-lock.json` from `react-example` / `0.0.0` to `terminus-protocol` / `3.0.0` (matching `ENGINE_VERSION` and Android `versionName "3.0.0"`).
+   - No dependencies or Android `applicationId` (`com.terminusprotocol.game`) were changed.
+
+5. **Generated Android Assets**
+   - Added `android/app/src/main/assets/public/` to `.gitignore` so duplicate compiled bundles are not maintained in Git while `src/` remains the single source of truth.
+   - Updated `scripts/sync-android.mjs` to continue wiping obsolete hashed bundles before copying fresh `dist/` output and to explicitly verify `index.html`, the lorebook JSON, and `src/assets/images/` after sync while keeping `./assets/` relative paths intact for `WebViewAssetLoader`.
+   - Updated `.github/workflows/build-apk.yml` to verify those same required runtime assets exist after `npm run android:sync`.
+
+6. **Targeted Tests Added**
+   - Added `test/campaignInstall.test.ts` covering non-launching library installation, invalid-package rejection, and `package.json` name/version alignment with `ENGINE_VERSION`.
+   - Updated `test/actionParser.test.ts` covering `Menu → Map` travel guidance, short-string/partial-word safety, and honest unrecognized offline responses.
 
 ## Verification
 
 - `compile_applet` (Vite build): **passed**
 - `lint_applet` (`tsc --noEmit`): **passed** (0 errors)
 - `npm ci --dry-run --no-audit --no-fund`: **passed**
-- `npm test`: **52/52 passed** (includes 4 new tests in `test/settings.test.ts` covering settings persistence, input clamping, and offline runtime detection)
-- `npm run android:sync`: **synced 9 files** from `dist/` to `android/app/src/main/assets/public/`
+- `npm test`: **56/56 passed**
+- `npm run android:sync`: **passed** — verified stale hashed bundle cleanup (`stale-obsolete.js` removed) and synced all 9 required runtime files into `android/app/src/main/assets/public/`
 
-## Environment Limits
+## Environment Limits (Not Executed Here)
 
-- This container has no `.git` repository, `java`, `gradle`, or `ANDROID_HOME`, so changes were not committed/pushed and no APK binary was compiled locally. Push the updated files to GitHub to build the APK with `.github/workflows/build-apk.yml`.
+- There is no `.git` directory in this container, so commit `eb5d3f57969808164ddd2d35ed293684253e7dea` could not be inspected and these changes were not committed or pushed.
+- `java`, `gradle`, and `ANDROID_HOME` are not installed in this container, so `./gradlew assembleDebug` could not be executed locally. Once you commit and push to GitHub, `.github/workflows/build-apk.yml` will build fresh web assets, sync them into Android, compile the debug APK, and upload `TerminusProtocol-Android-APK`.

@@ -23,6 +23,24 @@ let indexHtml = fs.readFileSync(indexPath, 'utf8');
 indexHtml = indexHtml.replace(/(["'])\/assets\//g, '$1./assets/');
 fs.writeFileSync(indexPath, indexHtml, 'utf8');
 
+// Verify required runtime assets exist after sync
+const requiredFiles = [
+  'index.html',
+  'assets/aistudio/main_mass-effect-d3f640f0_sillytavern_1ab7a8de.json',
+];
+for (const rel of requiredFiles) {
+  if (!fs.existsSync(path.join(androidAssetsDir, rel))) {
+    console.error(`Error: Required runtime asset missing after Android sync: ${rel}`);
+    process.exit(1);
+  }
+}
+
+const imagesDir = path.join(androidAssetsDir, 'src', 'assets', 'images');
+if (!fs.existsSync(imagesDir) || fs.readdirSync(imagesDir).length === 0) {
+  console.error('Error: Scene image assets missing after Android sync: src/assets/images/');
+  process.exit(1);
+}
+
 const countFiles = (dir) => {
   let count = 0;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

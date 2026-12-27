@@ -77,7 +77,6 @@ export const StatusSidebar: React.FC<Props> = ({
   const renegade = gameState.reputation?.renegade ?? 0;
   const inventory = gameState.structuredInventory || [];
   const capacity = gameState.inventoryCapacity ?? 30;
-  const activeMissionCount = Object.values(gameState.missionStates || {}).filter(m => m.status === 'active').length;
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -157,27 +156,31 @@ export const StatusSidebar: React.FC<Props> = ({
           {/* ROOT MENU */}
           {view === 'home' && (
             <div className="space-y-4">
-              {/* Quiet current context summary */}
-              <div className="pb-3 border-b border-slate-800/80 space-y-1">
-                <div className="text-sm font-medium text-slate-100 truncate">{gameState.missionTitle}</div>
-                <div className="text-xs text-slate-400 truncate">
-                  {gameState.currentLocation} · HP {gameState.health}% · Barriers {gameState.barriers}% · ₵{gameState.credits}
+              <div className="pb-3 border-b border-slate-800/80">
+                <div className="text-sm font-medium text-slate-200 truncate">
+                  {gameState.missionTitle}
                 </div>
               </div>
 
               <nav aria-label="Gameplay menu options" className="flex flex-col divide-y divide-slate-800/70">
-                <MenuRow icon={<User className="w-4 h-4 text-cyan-300" />} label="Character" detail={`${stats.name} · Level ${stats.level}`} onClick={() => setView('character')} />
-                <MenuRow icon={<Package className="w-4 h-4 text-amber-300" />} label="Inventory" detail={`${inventory.length} / ${capacity} items`} onClick={() => setView('inventory')} />
+                <MenuRow
+                  icon={<User className="w-4 h-4 text-cyan-300" />}
+                  label="Character"
+                  onClick={() => setView('character')}
+                />
+                <MenuRow
+                  icon={<Package className="w-4 h-4 text-amber-300" />}
+                  label="Inventory"
+                  onClick={() => setView('inventory')}
+                />
                 <MenuRow
                   icon={<ScrollText className="w-4 h-4 text-amber-300" />}
                   label="Missions"
-                  detail={activeMissionCount > 0 ? `${activeMissionCount} active` : 'View objectives'}
                   onClick={() => setView('missions')}
                 />
                 <MenuRow
                   icon={<BookOpen className="w-4 h-4 text-cyan-300" />}
                   label="Codex"
-                  detail="Lore & discoveries"
                   onClick={() => {
                     onClose();
                     onOpenCodex();
@@ -186,17 +189,19 @@ export const StatusSidebar: React.FC<Props> = ({
                 <MenuRow
                   icon={<Compass className="w-4 h-4 text-amber-300" />}
                   label="Map"
-                  detail={gameState.currentLocation}
                   onClick={() => {
                     onClose();
                     onOpenMap();
                   }}
                 />
-                <MenuRow icon={<Save className="w-4 h-4 text-slate-300" />} label="Save / Load" detail="Local slots" onClick={() => setView('saves')} />
+                <MenuRow
+                  icon={<Save className="w-4 h-4 text-slate-300" />}
+                  label="Save / Load"
+                  onClick={() => setView('saves')}
+                />
                 <MenuRow
                   icon={<Settings className="w-4 h-4 text-slate-300" />}
                   label="Settings"
-                  detail="Text, audio, offline info"
                   onClick={() => {
                     onClose();
                     onOpenSettings();
@@ -211,9 +216,9 @@ export const StatusSidebar: React.FC<Props> = ({
                     onClose();
                     onReturnToMainMenu();
                   }}
-                  className="w-full min-h-[44px] px-3 py-2 text-sm text-slate-300 hover:text-amber-300 hover:bg-slate-900/70 rounded-md flex items-center gap-2.5 cursor-pointer transition-colors"
+                  className="w-full min-h-[44px] px-1 py-2 text-sm text-slate-300 hover:text-amber-300 hover:bg-slate-900/50 rounded-md flex items-center gap-3 cursor-pointer transition-colors"
                 >
-                  <Home className="w-4 h-4" />
+                  <Home className="w-4 h-4 shrink-0" />
                   <span>Return to Main Menu</span>
                 </button>
               </div>
@@ -537,20 +542,16 @@ export const StatusSidebar: React.FC<Props> = ({
 const MenuRow: React.FC<{
   icon: React.ReactNode;
   label: string;
-  detail: string;
   onClick: () => void;
-}> = ({ icon, label, detail, onClick }) => (
+}> = ({ icon, label, onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className="w-full min-h-[54px] px-1 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition-colors cursor-pointer"
+    className="w-full min-h-[48px] px-1 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition-colors cursor-pointer"
   >
     <div className="flex items-center gap-3 min-w-0">
       <span className="shrink-0">{icon}</span>
-      <div className="min-w-0">
-        <div className="text-sm font-medium text-slate-100">{label}</div>
-        <div className="text-xs text-slate-400 truncate">{detail}</div>
-      </div>
+      <span className="text-sm font-medium text-slate-100 truncate">{label}</span>
     </div>
     <span className="text-slate-500 text-sm shrink-0">›</span>
   </button>

@@ -59,6 +59,8 @@ jobs:
         run: |
           npm run android:sync
           test -f android/app/src/main/assets/public/index.html
+          test -f android/app/src/main/assets/public/assets/aistudio/main_mass-effect-d3f640f0_sillytavern_1ab7a8de.json
+          test -d android/app/src/main/assets/public/src/assets/images
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4

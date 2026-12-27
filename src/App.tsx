@@ -291,7 +291,7 @@ export default function App() {
       return;
     }
 
-    if (parsedAction.type === 'tactical_scan' || parsedAction.type === 'travel_intent') {
+    if (parsedAction.type === 'tactical_scan') {
       sound.playChoiceSelect();
       setGameState(prev => ({
         ...prev,
@@ -307,13 +307,22 @@ export default function App() {
       return;
     }
 
+    if (parsedAction.type === 'travel_intent') {
+      sound.playChoiceSelect();
+      flashNotice(parsedAction.responseNarration || 'Open Menu → Map to travel.');
+      return;
+    }
+
     // Attempt optional server GM only when running on a live web server
     if (canAttemptServerAi()) {
       setIsThinking(true);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       try {
         const res = await fetch('/api/gemini/gm-turn', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             mission: {
               title: gameState.missionTitle,
@@ -344,20 +353,19 @@ export default function App() {
           return;
         }
       } catch {
-        // Offline / API unconfigured — fall through to honest offline parser response
+        // Offline, timed out, or API unconfigured — fall through safely without mutating the scene
       } finally {
+        clearTimeout(timeoutId);
         setIsThinking(false);
       }
     }
 
-    setGameState(prev => ({
-      ...prev,
-      currentTurn: {
-        ...prev.currentTurn,
-        narration: parsedAction.responseNarration || 'Action not recognized by offline parser. Choose an available option or type "scan".',
-      },
-    }));
-  }, [activeCampaign, gameState, handleSelectChoice]);
+    // Preserve the current scene narration and report honestly via a transient notice
+    flashNotice(
+      parsedAction.responseNarration ||
+        'Command not recognized offline. Select an authored choice, or try "scan" or "go to <location>".'
+    );
+  }, [activeCampaign, gameState, handleSelectChoice, flashNotice]);
 
   // Explicit Location Travel synced cleanly with story graph
   const handleTravelToLocation = useCallback((loc: CampaignLocation) => {
@@ -442,10 +450,10 @@ export default function App() {
     if (res.ok) {
       const refreshed = getAllInstalledCampaigns();
       setCampaigns(refreshed);
-      startCampaign(pkg);
+      flashNotice(`Installed "${pkg.manifest.title}" into Campaign Library.`);
     }
     return res;
-  }, [startCampaign]);
+  }, [flashNotice]);
 
   const handleRemoveCampaign = useCallback((campaignId: string) => {
     if (removeCustomCampaign(campaignId)) {
@@ -693,7 +701,13 @@ export default function App() {
           <CampaignStudio
             isOpen={isStudioOpen}
             onClose={() => setIsStudioOpen(false)}
-            onInstallCampaign={handleInstallCampaign}
+            onInstallCampaign={pkg => {
+              const res = handleInstallCampaign(pkg);
+              if (res.ok) {
+                setIsModulesOpen(true);
+              }
+              return res;
+            }}
           />
         </Suspense>
       )}

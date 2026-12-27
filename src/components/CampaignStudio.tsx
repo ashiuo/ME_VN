@@ -304,16 +304,16 @@ export function CampaignStudio({ isOpen, onClose, onInstallCampaign }: CampaignS
     }
   };
 
-  const handlePublishAndPlay = () => {
+  const handleInstallToLibrary = () => {
     if (!validation.valid) {
-      setStatusMsg({ type: 'error', text: 'Resolve validation errors before publishing.' });
+      setStatusMsg({ type: 'error', text: 'Resolve validation errors before installing.' });
       setTab('validate');
       return;
     }
     const res = onInstallCampaign(draft);
     if (res.ok) {
       sound.playCodexPing();
-      setStatusMsg({ type: 'ok', text: `Installed "${draft.manifest.title}" offline.` });
+      setStatusMsg({ type: 'ok', text: `Installed "${draft.manifest.title}" into Campaign Library.` });
       onClose();
     } else {
       setStatusMsg({ type: 'error', text: res.errors[0] || 'Failed to install campaign.' });
@@ -981,10 +981,10 @@ export function CampaignStudio({ isOpen, onClose, onInstallCampaign }: CampaignS
                 <button
                   type="button"
                   disabled={!validation.valid}
-                  onClick={handlePublishAndPlay}
+                  onClick={handleInstallToLibrary}
                   className="flex-1 min-h-[44px] px-5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-mono text-xs uppercase font-bold rounded flex items-center justify-center gap-2"
                 >
-                  <Play className="w-4 h-4" /> Install Offline &amp; Launch
+                  <Play className="w-4 h-4" /> Install to Campaign Library
                 </button>
                 <button
                   type="button"

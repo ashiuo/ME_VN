@@ -10,9 +10,16 @@ export interface ParsedActionResult {
   suggestedChoices?: StoryChoice[];
 }
 
+function matchesKeywordBoundary(input: string, keyword: string): boolean {
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(input);
+}
+
 /**
- * Honest Offline Action Parser.
- * Maps natural language player inputs to existing valid choices or contextual tactical analysis.
+ * Deterministic Offline Action Parser.
+ * Authored choices remain the primary gameplay mechanism. This parser only
+ * handles exact/keyword matches to available choices, tactical scans, and
+ * unlocked-location travel hints—never unrestricted natural-language understanding.
  */
 export function parsePlayerAction(
   actionText: string,
@@ -25,18 +32,17 @@ export function parsePlayerAction(
     return {
       type: 'unrecognized',
       confidence: 0,
-      responseNarration: 'Specify a command or tactical directive.',
+      responseNarration: 'Offline parser: choose an authored option, or try "scan" or "go to <location>".',
       suggestedChoices: availableChoices,
     };
   }
 
-  // 1. Direct and Keyword matching against available choices
+  // 1. Direct and keyword matching against available authored choices
   for (const choice of availableChoices) {
     const choiceLabel = choice.label.toLowerCase();
-    const choiceDetail = choice.detail.toLowerCase();
 
-    // Exact label or detail inclusion
-    if (choiceLabel.includes(norm) || norm.includes(choiceLabel)) {
+    // Require >= 3 characters for substring inclusion so single letters never trigger choices
+    if (norm.length >= 3 && (choiceLabel.includes(norm) || norm.includes(choiceLabel))) {
       return {
         type: 'match_choice',
         matchedChoice: choice,
@@ -44,7 +50,6 @@ export function parsePlayerAction(
       };
     }
 
-    // Keyword mapping
     const keywords: string[] = [];
     if (choice.alignment === 'renegade' || choiceLabel.includes('intimidate')) {
       keywords.push('intimidate', 'threaten', 'scare', 'force', 'carnifex', 'gun');
@@ -62,8 +67,7 @@ export function parsePlayerAction(
       keywords.push('hack', 'bypass', 'tech', 'omnitool', 'omni-tool', 'override', 'vent', 'steam');
     }
 
-    const matchesKeyword = keywords.some(k => norm.includes(k));
-    if (matchesKeyword) {
+    if (keywords.some(k => matchesKeywordBoundary(norm, k))) {
       return {
         type: 'match_choice',
         matchedChoice: choice,
@@ -74,11 +78,7 @@ export function parsePlayerAction(
 
   // 2. Tactical Scan / Inspection intent
   if (
-    norm.includes('look') ||
-    norm.includes('examine') ||
-    norm.includes('inspect') ||
-    norm.includes('scan') ||
-    norm.includes('survey')
+    ['look', 'examine', 'inspect', 'scan', 'survey'].some(k => matchesKeywordBoundary(norm, k))
   ) {
     const clueCount = gameState.clues.length;
     const desc = currentScene.narration;
@@ -98,18 +98,18 @@ export function parsePlayerAction(
         return {
           type: 'travel_intent',
           confidence: 0.85,
-          responseNarration: `Plotting transit vector toward ${loc}. Use the Station Nav Drawer (top right) or proceed via tactical transit.`,
+          responseNarration: `${loc} is unlocked. Open Menu → Map to travel there.`,
           suggestedChoices: availableChoices,
         };
       }
     }
   }
 
-  // 4. Fallback: Contextual assistance
+  // 4. Honest fallback for unrecognized commands
   return {
     type: 'unrecognized',
     confidence: 0.2,
-    responseNarration: `Tactical directive "${actionText}" acknowledged. In this sector, standard protocols recommend choosing an operational vector or initiating a tactical scan.`,
+    responseNarration: `Command "${actionText.trim()}" is not recognized offline. Select an authored choice, or try a matching choice keyword, "scan", or "go to <unlocked location>".`,
     responseDialogue: '',
     suggestedChoices: availableChoices,
   };
