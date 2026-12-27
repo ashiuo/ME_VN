@@ -1,42 +1,37 @@
-PROJECT REFINEMENT — TERMINUS PROTOCOL
+TERMINUS PROTOCOL — REFINEMENT FOLLOW-UP
 
-Objective: Establish the actual game experience before expanding the engine
+Inspect the latest main branch at commit:
 
-We have installed and tested the first Android build. The foundation works, but the application has become overcomplicated.
+"eb5d3f57969808164ddd2d35ed293684253e7dea"
 
-This task is a product refinement and UX correction, not another feature expansion.
+The major UX refinement has been implemented successfully. Do not redesign the application again.
 
-Inspect the entire current repository and redesign the application around a focused, mobile-first Mass Effect visual novel experience.
+This task is a focused correction and cleanup pass.
 
-1. Establish the actual gameplay hierarchy
+1. Fix campaign installation behavior
 
-The application should have four clear layers:
+Inspect "handleInstallCampaign()" in App.tsx.
 
-A. Main Menu
+Installing or importing a campaign must NOT automatically launch it.
 
-- Continue.
-- New Campaign.
-- Load Game.
-- Campaign Library.
-- Settings.
+Separate these operations:
 
-Do not automatically launch a campaign when the application starts.
+- Validate and install campaign.
+- Refresh installed campaign library.
+- Notify the user of successful installation.
+- Remain in the Campaign Library.
 
-Continue should only appear as an available action when a valid save exists.
+Launching must require an explicit player action.
 
-B. Gameplay Screen
+Preserve Campaign Studio installation behavior without introducing accidental campaign launches.
 
-- Cinematic background.
-- Character sprites.
-- Speaker identification.
-- Narration and dialogue.
-- Story choices.
-- A discreet menu control.
+2. Simplify the gameplay menu
 
-The scene must occupy the majority of the available screen.
+Review StatusSidebar.tsx.
 
-C. Gameplay Menu
-Consolidate secondary systems into a compact, organized interface:
+Keep the existing functionality, but improve the information hierarchy.
+
+The home view should be concise:
 
 - Character.
 - Inventory.
@@ -45,136 +40,69 @@ Consolidate secondary systems into a compact, organized interface:
 - Map.
 - Save / Load.
 - Settings.
+- Return to Main Menu.
 
-Use sensible navigation, drawers or bottom sheets. Avoid stacking several independent panels and scrolling areas.
+Detailed character statistics, skills, attributes and secondary information should not overwhelm the initial menu.
 
-D. Campaign Management
-Campaign browsing, importing, exporting and authoring must be separated from the normal gameplay interface.
+Preserve all existing gameplay functionality.
 
-Campaign Studio should remain available as a development tool but must not compete with the gameplay experience.
+3. Clarify offline command handling
 
-2. Simplify the dialogue experience
+Inspect actionParser.ts and the freeform command handling in App.tsx.
 
-Refactor DialogueBox.tsx.
+Do not introduce a new AI system.
 
-Priorities:
+Ensure that:
 
-- Make narration and character dialogue easy to read.
-- Give the scene more vertical space.
-- Reduce unnecessary borders, labels, badges and decorative elements.
-- Keep choices immediately accessible.
-- Make choice descriptions concise.
-- Provide a clear visual distinction between ordinary, special and locked choices.
-- Keep typing animation optional and allow immediate skipping.
-- Avoid unnecessary nested scrolling.
+- Authored choices remain the primary gameplay mechanism.
+- Recognized offline commands execute deterministically.
+- Unrecognized commands produce an honest and useful response.
+- An unavailable Gemini service never causes a broken or misleading gameplay state.
+- Loading indicators always terminate correctly.
 
-Freeform actions should not occupy equal importance with authored story choices.
+Do not imply unrestricted natural-language understanding.
 
-Keep the existing choice execution and deterministic campaign engine intact.
+4. Clean project identity
 
-3. Refine mobile navigation
+Inspect package.json, index.html, metadata.json and Android application metadata.
 
-The current top bar exposes too many destinations.
+Replace leftover react-example scaffolding with consistent Terminus Protocol project identity.
 
-Reduce it to:
+Use one consistent version across relevant metadata.
 
-- Small application identity.
-- One unobtrusive menu/navigation control.
+Do not arbitrarily upgrade dependencies or change the application ID.
 
-Map, Codex, Campaigns, Studio and character information should not all occupy the primary navigation.
+5. Generated Android assets
 
-Respect Android back navigation. Back should close the currently active overlay before exiting gameplay.
+Inspect the current Android asset synchronization strategy.
 
-Make every panel comfortable to use on narrow portrait screens.
+The source of truth must remain the Vite application under src/.
 
-4. Separate player functionality from development functionality
-
-Campaign Studio is an authoring environment.
-
-Move it out of the primary player experience. Preserve its functionality, but make it accessible through a clearly secondary development/authoring destination.
-
-Do not remove campaign import/export or portable DLC functionality.
-
-5. Correct the Android/offline experience
-
-Inspect all network requests and server dependencies.
-
-The installed Android application must not silently behave as though the Express server or Gemini endpoint is available.
+Prefer generating Android assets during the build process instead of maintaining duplicate compiled bundles in Git.
 
 Ensure:
 
-- Offline story gameplay works without a server.
-- Unavailable AI services are clearly identified.
-- No failed background requests interfere with gameplay.
-- Existing saves remain compatible.
-- Android background/resume and back-button handling remain functional.
+- CI always builds fresh web assets.
+- Android synchronization removes obsolete hashed bundles.
+- The Android project can still be built reproducibly.
+- No required runtime assets disappear.
 
-Do not present freeform actions as unrestricted natural-language gameplay when the offline parser cannot reliably interpret them.
+Do not break WebViewAssetLoader paths.
 
-6. Improve the visual direction
+6. Preserve everything else
 
-Preserve the Mass Effect identity, but reduce the excessive HUD treatment.
+Do not redesign the Main Menu.
+Do not rewrite DialogueBox.
+Do not change the campaign engine.
+Do not add RPG mechanics.
+Do not add new AI functionality.
+Do not introduce dependencies without necessity.
 
-Visual direction:
+Preserve saves, migrations, campaign packages, NPC systems, inventory, missions, lorebook, offline operation and Android navigation.
 
-- Cinematic science-fiction atmosphere.
-- Restrained amber/cyan accents.
-- Dark, unobtrusive surfaces.
-- Clear typography.
-- Strong visual hierarchy.
-- More breathing room.
-- Less decorative framing.
-- No unnecessary animation.
+7. Verification
 
-The interface should feel like an immersive narrative game, not a management dashboard.
-
-7. Preserve the existing foundation
-
-Do not rewrite the campaign engine.
-
-Preserve:
-
-- Story graph and deterministic scene transitions.
-- Campaign package validation.
-- Save slots and migrations.
-- Inventory and equipment logic.
-- NPC relationship and memory systems.
-- Missions, objectives and world state.
-- Lorebook functionality.
-- Existing campaign content.
-- Android packaging and offline assets.
-
-Only change underlying systems when necessary to support the refined experience.
-
-8. Fix structural and code-quality issues
-
-Inspect:
-
-- App.tsx responsibilities and state management.
-- Duplicate or redundant lifecycle persistence.
-- Component coupling.
-- Unnecessary React renders.
-- Mobile overflow and viewport behavior.
-- Accessibility and touch targets.
-- Unused functionality and dependencies.
-- Project metadata and naming.
-
-Avoid introducing additional dependencies unless genuinely necessary.
-
-9. Verification
-
-Run the complete existing test suite and add tests for any newly changed behavior.
-
-Verify:
-
-- Main menu and campaign launching.
-- Continue and load behavior.
-- Scene transitions and choice execution.
-- Save/load compatibility.
-- Campaign selection.
-- Android back navigation.
-- Offline operation.
-- Mobile layout at narrow phone dimensions.
+Run the complete test suite, add targeted tests for campaign installation behavior, and verify the Android build.
 
 Run:
 
@@ -184,21 +112,13 @@ npm test
 npm run build
 npm run android:sync
 
-Then build:
+Then:
 
 cd android
 ./gradlew assembleDebug
 
-Ensure the APK is generated and GitHub Actions uploads it successfully.
+Verify the APK exists and ensure GitHub Actions uploads it successfully.
 
-10. Delivery
+Commit the completed correction pass.
 
-Make this a coherent refinement pass, not a sequence of unrelated tiny commits.
-
-Update project documentation to explain the new application structure.
-
-Commit the completed work.
-
-Do not add new gameplay systems, new RPG mechanics, new AI features or additional campaign content during this task.
-
-Success means a cleaner, more immersive, easier-to-use game — not a larger application.
+The goal is to stabilize the refined application, not expand it.
