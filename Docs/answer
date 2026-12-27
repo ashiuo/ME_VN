@@ -1,30 +1,39 @@
-### 1. Root Cause & Fix
+# Refinement Complete — Terminus Protocol
 
-- **Kotlin stdlib duplicate-class conflict (`kotlin-stdlib 1.8.22` vs `kotlin-stdlib-jdk8 1.6.21`)**:
-  - `android/app/build.gradle` declares three direct AndroidX dependencies: `androidx.appcompat:appcompat:1.7.0`, `androidx.activity:activity:1.9.1`, and `androidx.webkit:webkit:1.11.0`.
-  - In Kotlin 1.8+, `kotlin-stdlib-jdk7` and `kotlin-stdlib-jdk8` classes were merged into `kotlin-stdlib`. When newer AndroidX artifacts pull `kotlin-stdlib:1.8.22` while an older transitive AndroidX dependency still requests `kotlin-stdlib-jdk8:1.6.21` (typically via older `lifecycle`/`fragment` transitive pins), Gradle leaves `kotlin-stdlib-jdk8` at `1.6.21` and `checkDebugDuplicateClasses` fails because both JARs ship the same Kotlin classes.
-  - Because `java`, `gradle`, and `ANDROID_HOME` are not installed in this container, I could not run `./gradlew :app:dependencies` here to print the exact winning transitive node. Instead, I added a diagnostic step to `.github/workflows/build-apk.yml` that runs `./gradlew :app:dependencyInsight --dependency kotlin-stdlib-jdk8 --configuration debugRuntimeClasspath` and prints the resolved `org.jetbrains.kotlin` / `androidx.*` dependency lines during the CI run.
-- **Proper alignment fix in `android/app/build.gradle`** (no library exclusions):
-  - Added `implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')` to align `kotlin-stdlib`, `kotlin-stdlib-common`, `kotlin-stdlib-jdk7`, and `kotlin-stdlib-jdk8` to `1.8.22`.
-  - Added explicit `constraints` for `org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22` and `org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22` so Gradle upgrades older transitive `1.6.21` artifacts to the `1.8.22` empty compatibility stubs cleanly without excluding any runtime classes.
-  - Preserved `androidx.appcompat:appcompat:1.7.0`, `androidx.activity:activity:1.9.1`, and `androidx.webkit:webkit:1.11.0` (`WebViewAssetLoader`) and existing release signing configuration untouched.
+The app has been reorganized into four clear, calm layers without adding new RPG mechanics, AI features, campaign content, or dependencies.
 
-### 2. Files Modified
+## What Changed
 
-- `android/app/build.gradle` (added `kotlin-bom:1.8.22` platform + `jdk7`/`jdk8` alignment constraints)
-- `.github/workflows/build-apk.yml` (added `Verify resolved Kotlin stdlib versions` step logging `dependencyInsight` and filtered `dependencies`)
-- `Docs/answer` (this report)
+1. **Main Menu (new launch screen)**
+   - The app now opens on a full-viewport atmospheric Main Menu instead of auto-launching into a campaign.
+   - **Continue** appears only when a valid saved game exists in storage.
+   - Includes **New Campaign**, **Load Game**, **Campaign Library**, and **Settings**.
 
-### 3. Checks Executed & Results
+2. **Gameplay Screen**
+   - Simplified top bar (`Terminus Protocol` wordmark to return to the menu, plus one discreet **Menu** button).
+   - Cleaner stage backdrop (scanlines removed, softer vignette) and calmer sprites (expression bracket tags, corner boxes, and ping/pulse animations removed).
+   - Calm dialogue panel with optional typing animation, selectable text size (`compact`, `standard`, `large`), distinct choice styling, and a collapsible `"Type a command"` input.
 
-- `npm run lint` (`tsc --noEmit`): **Passed (0 errors)**
-- `npm test`: **48/48 passed, 0 failed** (~1.9s)
-- `npm run build` (`vite build`): **Passed in 628ms** (`CampaignStudio`: `39.15 kB`, main bundle: `662.38 kB` / `186.88 kB` gzipped)
-- `npm run android:sync`: **Passed** (9 files synced to `android/app/src/main/assets/public/`)
-- `compile_applet` & `lint_applet`: **Both succeeded (0 errors)**
+3. **Gameplay Menu**
+   - Consolidated slide-in drawer organizing **Character**, **Inventory**, **Missions**, **Codex**, **Map**, **Save / Load**, **Settings**, and **Return to Main Menu**.
+   - Android back / `Escape` closes the topmost overlay first, returns from active gameplay to the Main Menu (saving automatically), and only exits from the Main Menu.
+   - Background/suspend autosaves now run only during active gameplay.
 
-### 4. Commit Hash & APK Verification Status (Honest Limitations)
+4. **Campaign Library, Campaign Studio & Offline Behavior**
+   - **Campaign Library** keeps both built-in campaigns, custom DLC install/remove, and JSON import/export intact with cleaner styling.
+   - **Campaign Studio** was moved out of the main tab bar into a clearly secondary **Authoring & Development** footer (and inside **Settings**).
+   - Relative `/api/*` AI requests in both gameplay freeform input and **Campaign Studio** are skipped cleanly in standalone offline runtimes (`appassets.androidplatform.net`, `file:`, `capacitor:`, or `navigator.onLine === false`) with honest offline messaging.
+   - Updated HTML meta and `metadata.json` descriptions to reflect the offline-first game accurately (app name unchanged).
+   - Updated `Docs/ANDROID_BUILD.md` with the 4-layer architecture and offline behavior.
 
-- **No `.git` repository in this container**: I cannot inspect commit `30d71776ec9aed4ce798eea9853d622bb0ccb864` on `main` or create a commit hash here.
-- **No JDK / Gradle / Android SDK in this container**: `./gradlew dependencies`, `./gradlew assembleDebug`, and `./gradlew assembleRelease` could **not** be executed here, and `android/app/build/outputs/apk/debug/app-debug.apk` does **not** exist in this container.
-- Push `android/app/build.gradle` and `.github/workflows/build-apk.yml` to `main` to run the GitHub Actions build, inspect the logged `dependencyInsight` output, and confirm `app-debug.apk` builds and uploads as the `TerminusProtocol-Android-APK` artifact.
+## Verification
+
+- `compile_applet` (Vite build): **passed**
+- `lint_applet` (`tsc --noEmit`): **passed** (0 errors)
+- `npm ci --dry-run --no-audit --no-fund`: **passed**
+- `npm test`: **52/52 passed** (includes 4 new tests in `test/settings.test.ts` covering settings persistence, input clamping, and offline runtime detection)
+- `npm run android:sync`: **synced 9 files** from `dist/` to `android/app/src/main/assets/public/`
+
+## Environment Limits
+
+- This container has no `.git` repository, `java`, `gradle`, or `ANDROID_HOME`, so changes were not committed/pushed and no APK binary was compiled locally. Push the updated files to GitHub to build the APK with `.github/workflows/build-apk.yml`.

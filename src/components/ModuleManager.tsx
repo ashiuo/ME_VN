@@ -150,33 +150,41 @@ export const ModuleManager: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm sm:p-4">
-      <div className="relative w-full max-w-4xl max-h-[90dvh] bg-slate-950 border-t-2 sm:border-2 border-amber-500/80 rounded-t-xl sm:rounded-none sm:me-corner-clip flex flex-col overflow-hidden shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4">
+      <button
+        type="button"
+        aria-label="Close campaign library backdrop"
+        className="absolute inset-0 cursor-default"
+        onClick={onClose}
+      />
+      <div className="relative w-full max-w-4xl max-h-[90dvh] bg-[#0a101b] border-t sm:border border-slate-800 rounded-t-2xl sm:rounded-lg flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="px-5 py-4 border-b border-slate-800/80 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Disc3 className="w-5 h-5 text-amber-400 shrink-0" />
-            <h2 className="font-display font-bold text-base sm:text-xl text-slate-100 tracking-wider uppercase truncate">
-              Campaigns &amp; Portable DLC
+            <h2 className="font-display font-bold text-lg text-slate-100 tracking-wide truncate">
+              Campaign Library
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close campaigns"
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded text-slate-400 hover:text-white hover:bg-slate-800"
+            aria-label="Close campaign library"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-md text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="px-4 sm:px-6 py-2 border-b border-slate-800/80 bg-slate-950 flex items-center gap-2 overflow-x-auto shrink-0">
+        <div className="px-5 py-2 border-b border-slate-800/80 flex items-center gap-1.5 overflow-x-auto shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('browse')}
-            className={`min-h-[38px] px-3 py-1.5 text-xs font-display tracking-wider uppercase rounded-sm whitespace-nowrap ${
-              activeTab === 'browse' ? 'bg-amber-500 text-black font-bold' : 'text-slate-400 hover:text-slate-200'
+            className={`min-h-[40px] px-3.5 text-xs font-display font-semibold tracking-wide rounded-md whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === 'browse'
+                ? 'bg-slate-800 text-amber-300'
+                : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             Installed ({campaigns.length})
@@ -184,27 +192,18 @@ export const ModuleManager: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setActiveTab('import_export')}
-            className={`min-h-[38px] px-3 py-1.5 text-xs font-display tracking-wider uppercase rounded-sm whitespace-nowrap ${
-              activeTab === 'import_export' ? 'bg-purple-600 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
+            className={`min-h-[40px] px-3.5 text-xs font-display font-semibold tracking-wide rounded-md whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === 'import_export'
+                ? 'bg-slate-800 text-amber-300'
+                : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             Import / Export
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onOpenStudio();
-            }}
-            className="ml-auto min-h-[38px] px-3 py-1.5 text-xs font-display tracking-wider uppercase bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-500/50 text-cyan-300 rounded-sm flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <Wrench className="w-3.5 h-3.5" />
-            <span>Campaign Studio</span>
-          </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 p-4 sm:p-6 overflow-y-auto">
+        <div className="flex-1 p-5 overflow-y-auto">
           {activeTab === 'browse' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {campaigns.map(pkg => {
@@ -213,34 +212,29 @@ export const ModuleManager: React.FC<Props> = ({
                 return (
                   <div
                     key={pkg.manifest.id}
-                    className={`p-4 border me-corner-clip flex flex-col justify-between gap-3 ${
+                    className={`p-4 rounded-md border flex flex-col justify-between gap-4 ${
                       isActive
-                        ? 'bg-amber-950/20 border-amber-500'
-                        : 'bg-slate-900/70 border-slate-700/80'
+                        ? 'bg-slate-900/90 border-amber-500/60'
+                        : 'bg-slate-900/50 border-slate-800'
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-800 text-amber-300 truncate">
-                          {pkg.manifest.era} · v{pkg.manifest.version}
-                        </span>
-                        <span className="font-mono text-[10px] text-emerald-400 shrink-0">
-                          {builtIn ? 'BUILT-IN' : 'DLC'}
-                        </span>
+                      <div className="text-[11px] font-mono text-slate-400 mb-1.5 truncate">
+                        {pkg.manifest.era} · v{pkg.manifest.version} · {builtIn ? 'Built-in' : 'DLC'}
                       </div>
-                      <h3 className="font-display font-bold text-base text-slate-100">{pkg.manifest.title}</h3>
-                      <p className="text-xs text-slate-300 leading-relaxed mt-1 mb-2.5 line-clamp-3">
+                      <h3 className="font-display font-bold text-base text-slate-100">
+                        {pkg.manifest.title}
+                      </h3>
+                      <p className="text-xs text-slate-300 leading-relaxed mt-1.5 line-clamp-3">
                         {pkg.manifest.synopsis}
                       </p>
-                      <div className="flex flex-wrap gap-2 text-[10px] font-mono text-slate-400">
-                        <span>{Object.keys(pkg.scenes).length} scenes</span>
-                        <span>· {pkg.missions.length} missions</span>
-                        <span>· {Object.keys(pkg.endings).length} endings</span>
-                        <span>· Offline</span>
+                      <div className="text-[11px] font-mono text-slate-500 mt-2.5">
+                        {Object.keys(pkg.scenes).length} scenes · {pkg.missions.length} missions ·{' '}
+                        {Object.keys(pkg.endings).length} endings · Offline
                       </div>
                     </div>
 
-                    <div className="space-y-2 pt-2 border-t border-slate-800/80">
+                    <div className="space-y-2.5 pt-3 border-t border-slate-800/80">
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
@@ -249,11 +243,13 @@ export const ModuleManager: React.FC<Props> = ({
                             onLaunchCampaign(pkg, false);
                             onClose();
                           }}
-                          className={`min-h-[40px] px-3 py-2 text-xs font-display uppercase tracking-wider font-bold rounded flex items-center justify-center gap-1.5 ${
-                            isActive ? 'bg-amber-500 text-black' : 'bg-cyan-600 hover:bg-cyan-500 text-white'
+                          className={`min-h-[42px] px-3 py-2 text-xs font-display font-semibold tracking-wide rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                              : 'bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700'
                           }`}
                         >
-                          <Play className="w-3.5 h-3.5" />
+                          <Play className="w-3.5 h-3.5 fill-current" />
                           <span>{isActive ? 'New Run' : 'Play'}</span>
                         </button>
                         <button
@@ -263,18 +259,18 @@ export const ModuleManager: React.FC<Props> = ({
                             onLaunchCampaign(pkg, true);
                             onClose();
                           }}
-                          className="min-h-[40px] px-3 py-2 text-xs font-display uppercase tracking-wider font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-200 rounded flex items-center justify-center gap-1.5"
+                          className="min-h-[42px] px-3 py-2 text-xs font-display font-medium tracking-wide bg-transparent hover:bg-slate-800/80 border border-slate-700/80 text-slate-200 rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <UserPlus className="w-3.5 h-3.5" />
                           <span>Customize</span>
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] font-mono">
+                      <div className="flex items-center justify-between text-xs">
                         <button
                           type="button"
                           onClick={() => handleExportCampaign(pkg)}
-                          className="text-slate-400 hover:text-amber-300 flex items-center gap-1 py-1"
+                          className="text-slate-400 hover:text-amber-300 flex items-center gap-1.5 py-1 cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" /> Export JSON
                         </button>
@@ -282,7 +278,7 @@ export const ModuleManager: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => onRemoveCampaign(pkg.manifest.id)}
-                            className="text-slate-500 hover:text-rose-400 flex items-center gap-1 py-1"
+                            className="text-slate-500 hover:text-rose-400 flex items-center gap-1.5 py-1 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" /> Remove
                           </button>
@@ -299,13 +295,13 @@ export const ModuleManager: React.FC<Props> = ({
             <div className="max-w-xl mx-auto space-y-5">
               {importStatus && (
                 <div
-                  className={`p-3.5 rounded border text-xs space-y-1 ${
+                  className={`p-3.5 rounded-md border text-xs space-y-1 ${
                     importStatus.type === 'ok'
                       ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-200'
                       : 'bg-rose-950/40 border-rose-500/50 text-rose-200'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-bold">
+                  <div className="flex items-center gap-2 font-semibold">
                     {importStatus.type === 'ok' ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     ) : (
@@ -323,9 +319,11 @@ export const ModuleManager: React.FC<Props> = ({
                 </div>
               )}
 
-              <div className="p-4 bg-slate-900/70 border border-slate-800 rounded space-y-3">
-                <h3 className="font-display font-bold text-sm text-cyan-300 uppercase">Import Campaign File (.json)</h3>
-                <p className="text-xs text-slate-400">
+              <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-md space-y-3">
+                <h3 className="font-display font-semibold text-sm text-slate-100">
+                  Import Campaign File (.json)
+                </h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
                   Packages are validated strictly for schema version, safe IDs, valid effects/conditions, and scene integrity before installation.
                 </p>
                 <input
@@ -338,27 +336,29 @@ export const ModuleManager: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-display uppercase tracking-wider text-xs font-bold rounded flex items-center justify-center gap-2"
+                  className="w-full min-h-[44px] px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-display font-semibold tracking-wide text-xs rounded-md flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Upload className="w-4 h-4" />
+                  <Upload className="w-4 h-4 text-amber-400" />
                   <span>Choose Campaign JSON File</span>
                 </button>
               </div>
 
-              <div className="p-4 bg-slate-900/70 border border-slate-800 rounded space-y-3">
-                <h3 className="font-display font-bold text-sm text-purple-300 uppercase">Or Paste Campaign JSON</h3>
+              <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-md space-y-3">
+                <h3 className="font-display font-semibold text-sm text-slate-100">
+                  Paste Campaign JSON
+                </h3>
                 <textarea
                   rows={6}
                   placeholder="Paste CampaignPackage or legacy StoryModule JSON here..."
                   value={importJsonText}
                   onChange={e => setImportJsonText(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 font-mono text-xs text-slate-200 p-2.5 rounded"
+                  className="w-full bg-slate-950 border border-slate-800 font-mono text-xs text-slate-200 p-2.5 rounded-md focus:outline-none focus:border-amber-500/60"
                 />
                 <button
                   type="button"
                   disabled={!importJsonText.trim()}
                   onClick={() => processImportText(importJsonText)}
-                  className="min-h-[44px] px-5 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-45 text-white font-display uppercase tracking-wider text-xs font-bold rounded flex items-center gap-1.5"
+                  className="min-h-[44px] px-5 py-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-display font-semibold tracking-wide text-xs rounded-md flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
                   <span>Validate &amp; Install</span>
@@ -366,6 +366,24 @@ export const ModuleManager: React.FC<Props> = ({
               </div>
             </div>
           )}
+        </div>
+
+        {/* Separated Secondary Authoring Footer */}
+        <div className="px-5 py-3 border-t border-slate-800/80 bg-[#070b12]/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="text-xs text-slate-500">
+            Authoring &amp; Development · Create or validate custom campaign packages
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenStudio();
+            }}
+            className="min-h-[40px] px-3.5 text-xs font-display font-medium tracking-wide bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 rounded-md flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Wrench className="w-3.5 h-3.5 text-slate-400" />
+            <span>Open Campaign Studio</span>
+          </button>
         </div>
       </div>
     </div>

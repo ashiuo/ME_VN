@@ -23,6 +23,7 @@ import {
   validateCampaignPackage,
 } from '../engine/campaignPackage';
 import { sound } from '../utils/audio';
+import { isStandaloneOfflineRuntime } from '../utils/settings';
 
 interface CampaignStudioProps {
   isOpen: boolean;
@@ -251,6 +252,12 @@ export function CampaignStudio({ isOpen, onClose, onInstallCampaign }: CampaignS
 
   // Optional AI Draft (strictly honest — never fakes AI responses if server/key missing)
   const handleOptionalAiDraft = async () => {
+    if (isStandaloneOfflineRuntime()) {
+      setAiStatus(
+        'Offline / standalone build detected. AI drafting requires running the local server with GEMINI_API_KEY; manual authoring and export work fully offline.'
+      );
+      return;
+    }
     setIsAiBusy(true);
     setAiStatus(null);
     sound.playChoiceSelect();

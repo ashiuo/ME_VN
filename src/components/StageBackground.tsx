@@ -30,14 +30,11 @@ export const StageBackground: React.FC<Props> = ({ backgroundId, customBackgroun
       />
 
       {/* Atmospheric vignetting */}
-      <div className="absolute inset-0 bg-radial from-transparent via-black/40 to-black/85 pointer-events-none" />
-
-      {/* Subtle scanlines */}
-      <div className="absolute inset-0 me-scanlines opacity-30 pointer-events-none" />
+      <div className="absolute inset-0 bg-radial from-transparent via-black/25 to-black/75 pointer-events-none" />
 
       {/* Cinematic top and bottom legibility gradients */}
-      <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-black/80 to-transparent pointer-events-none" />
-      <div className="absolute bottom-0 left-0 right-0 h-56 bg-gradient-to-t from-black via-black/85 to-transparent pointer-events-none" />
+      <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-black/70 to-transparent pointer-events-none" />
+      <div className="absolute bottom-0 left-0 right-0 h-60 bg-gradient-to-t from-[#070b12] via-[#070b12]/70 to-transparent pointer-events-none" />
     </div>
   );
 };

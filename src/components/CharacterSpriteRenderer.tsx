@@ -10,39 +10,27 @@ export const CharacterSpriteRenderer: React.FC<Props> = ({ sprites }) => {
   const rightSprite = sprites.find(s => s.position === 'right');
 
   return (
-    <div className="absolute inset-0 pointer-events-none flex justify-between items-end px-4 sm:px-12 md:px-24 pb-28 sm:pb-36 z-10 overflow-hidden">
+    <div className="absolute inset-0 pointer-events-none flex justify-between items-end px-2 sm:px-10 md:px-20 pb-24 sm:pb-32 z-10 overflow-hidden">
       {/* Left Sprite Container */}
-      <div className="w-1/2 max-w-sm sm:max-w-md h-[70vh] flex items-end justify-start">
+      <div className="w-1/2 max-w-xs sm:max-w-md h-[68vh] flex items-end justify-start">
         {leftSprite ? (
           <div
             key={leftSprite.id}
-            className="w-full h-full flex flex-col justify-end items-center transition-all duration-300 transform translate-y-0 opacity-100"
-            style={{
-              animation: 'slideInLeft 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
+            className="w-full h-full flex flex-col justify-end items-center transition-opacity duration-300 opacity-100"
           >
             <SpriteGraphic sprite={leftSprite} />
-            <div className="mt-2 px-3 py-1 bg-slate-950/80 border border-slate-700/80 backdrop-blur text-xs font-display tracking-widest text-slate-300 uppercase me-corner-clip-top">
-              {leftSprite.name} <span className="text-amber-400 font-mono text-[10px] ml-1">[{leftSprite.expression}]</span>
-            </div>
           </div>
         ) : null}
       </div>
 
       {/* Right Sprite Container */}
-      <div className="w-1/2 max-w-sm sm:max-w-md h-[70vh] flex items-end justify-end">
+      <div className="w-1/2 max-w-xs sm:max-w-md h-[68vh] flex items-end justify-end">
         {rightSprite ? (
           <div
             key={rightSprite.id}
-            className="w-full h-full flex flex-col justify-end items-center transition-all duration-300 transform translate-y-0 opacity-100"
-            style={{
-              animation: 'slideInRight 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
+            className="w-full h-full flex flex-col justify-end items-center transition-opacity duration-300 opacity-100"
           >
             <SpriteGraphic sprite={rightSprite} />
-            <div className="mt-2 px-3 py-1 bg-slate-950/80 border border-slate-700/80 backdrop-blur text-xs font-display tracking-widest text-slate-300 uppercase me-corner-clip-top">
-              {rightSprite.name} <span className="text-amber-400 font-mono text-[10px] ml-1">[{rightSprite.expression}]</span>
-            </div>
           </div>
         ) : null}
       </div>
@@ -140,17 +128,17 @@ const ExpressionAura: React.FC<{ expression: Expression }> = ({ expression }) =>
   const expr = expression.toLowerCase();
   if (expr.includes('aim') || expr.includes('combat') || expr.includes('hostile')) {
     return (
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-48 h-48 border border-red-500/40 rounded-full animate-ping pointer-events-none" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-44 h-44 border border-red-500/35 rounded-full pointer-events-none" />
     );
   }
   if (expr.includes('injur') || expr.includes('hurt') || expr.includes('bleed')) {
     return (
-      <div className="absolute inset-0 bg-red-950/20 border-2 border-red-600/50 animate-pulse-subtle pointer-events-none rounded-xl" />
+      <div className="absolute inset-0 bg-red-950/15 border border-red-600/35 pointer-events-none rounded-xl" />
     );
   }
   if (expr.includes('tense') || expr.includes('focus') || expr.includes('guard') || expr.includes('alert')) {
     return (
-      <div className="absolute top-12 left-1/2 -translate-x-1/2 w-36 h-36 border border-amber-500/30 rounded-full pointer-events-none" />
+      <div className="absolute top-12 left-1/2 -translate-x-1/2 w-36 h-36 border border-amber-500/25 rounded-full pointer-events-none" />
     );
   }
   return null;

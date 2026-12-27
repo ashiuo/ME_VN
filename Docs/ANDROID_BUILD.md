@@ -80,6 +80,16 @@ android/app/build/outputs/apk/release/app-release.apk
 ## Mobile Integrations Included
 
 - **`WebViewAssetLoader` virtual origin** (`https://appassets.androidplatform.net/index.html`) serves bundled assets from `assets/public/` so `fetch()`, ES modules, and `localStorage` work reliably offline.
-- **Hardware / gesture back button**: `MainActivity` dispatches a cancelable `android-back` JS event so open modals/drawers close cleanly before exiting the app.
-- **Background autosave**: `MainActivity.onPause()` dispatches `app-background` so the app immediately writes an autosave snapshot before Android suspends the process.
+- **Hardware / gesture back button**: `MainActivity` dispatches a cancelable `android-back` JS event so open modals/drawers close cleanly, gameplay returns to the Main Menu with an autosave, and only the Main Menu allows exiting the app.
+- **Background autosave**: `MainActivity.onPause()` dispatches `app-background` so the app immediately writes an autosave snapshot while actively playing before Android suspends the process.
 - **Orientation stability**: `android:configChanges` keeps the WebView alive across rotations without losing state.
+
+## App Structure (4 Clear Layers)
+
+1. **Main Menu** — Launches first (no auto-entry into a campaign). Displays **Continue** only when a valid saved game exists, plus **New Campaign**, **Load Game**, **Campaign Library**, and **Settings**.
+2. **Gameplay Screen** — Full-viewport scene background, character sprites, calm dialogue/narration surface, choices, and a minimal top bar with a single **Menu** button.
+3. **Gameplay Menu** — Consolidated slide-in drawer housing Character, Inventory, Missions, Codex, Map, Save/Load, Settings, and Return to Main Menu.
+4. **Campaign Library & Studio** — Separated from gameplay. Built-in and custom DLC packages support offline import/export, and **Campaign Studio** sits in a clearly secondary authoring section (and inside Settings).
+
+When running on `appassets.androidplatform.net`, `file:`, `capacitor:`, or offline (`navigator.onLine === false`), relative `/api/*` AI calls are skipped automatically so the standalone APK makes no failing network requests.
+
