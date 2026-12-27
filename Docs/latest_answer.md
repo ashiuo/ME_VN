@@ -12,16 +12,19 @@
 - **Save Manager v3 (`src/engine/saveManager.ts`)**: Explicit `v1 -> v3` and `v2 -> v3` migrations, corrupt payload backup preservation, invalid-state write refusal, campaign-scoped autosaves, and detailed `loadFromSlotDetailed` diagnostics (`ok` | `repaired` | `corrupted` | `missing`).
 - **Mobile-First UI & Offline-First Campaign Studio**: Collapsed-by-default slide-in Field Terminal drawer (`StatusSidebar.tsx`), compact `TopBar.tsx`, touch-friendly `DialogueBox.tsx` with locked choice hints and state feedback chips, active-campaign `MapDrawer.tsx`, mobile master-detail `CodexDrawer.tsx`, `ModuleManager.tsx` DLC management, `StageBackground.tsx` `omega_market` alias, and lazy-loaded offline-first `CampaignStudio.tsx` (split into its own 39.15 kB chunk).
 - **Hardened Server (`server.ts`)**: Bounded sliding-window rate limiter (30 req/min, max 1000 clients, stale pruning), `2mb` JSON limit, strict input validation, and honest HTTP `503` when `GEMINI_API_KEY` is unconfigured (removed hardcoded fake AI fallbacks).
-- **Android Offline Packaging (`android/`, `scripts/sync-android.mjs`, `Docs/ANDROID_BUILD.md`)**: Added Android Gradle WebView project using `androidx.webkit:webkit` `WebViewAssetLoader` (100% offline virtual HTTPS origin), `android-back` JS event forwarding, `app-background` autosave trigger on `onPause()`, `npm run android:sync`, and build documentation.
+- **Android Offline Packaging & CI/CD (`.github/workflows/build-apk.yml`, `android/`, `scripts/sync-android.mjs`, `Docs/ANDROID_BUILD.md`)**:
+  - Added Android Gradle WebView project using `androidx.webkit:webkit` `WebViewAssetLoader` (100% offline virtual HTTPS origin), `android-back` JS event forwarding, `app-background` autosave trigger on `onPause()`, `npm run android:sync`, and build documentation.
+  - Added `.github/workflows/build-apk.yml` automated GitHub Actions workflow to check out code, run TypeScript linting & unit tests, compile web bundle, sync to Android assets, set up JDK 17 & Gradle 8.7, build debug/release APKs, and upload `TerminusProtocol-v3.0.0-debug.apk` as a downloadable artifact.
 
 ## 2. Important Files Modified / Created
 
+- `.github/workflows/build-apk.yml` (new)
 - `src/types/game.ts`, `src/types/campaign.ts`
 - `src/engine/characterSystem.ts` (new), `src/engine/campaignStore.ts` (new)
 - `src/engine/conditionEvaluator.ts`, `src/engine/stateValidator.ts`, `src/engine/storyGraph.ts`, `src/engine/saveManager.ts`, `src/engine/campaignPackage.ts`, `src/engine/defaultCampaigns.ts`
 - `src/components/CharacterCreatorModal.tsx` (new), `src/components/CampaignStudio.tsx`, `src/components/TopBar.tsx`, `src/components/StatusSidebar.tsx`, `src/components/DialogueBox.tsx`, `src/components/MapDrawer.tsx`, `src/components/ModuleManager.tsx`, `src/components/CodexDrawer.tsx`, `src/components/StageBackground.tsx`, `src/App.tsx`
-- `server.ts`, `package.json`, `scripts/sync-android.mjs` (new)
-- `android/**` (new Gradle WebView project), `Docs/ANDROID_BUILD.md` (new)
+- `server.ts`, `package.json`, `scripts/sync-android.mjs` (new), `.gitignore`
+- `android/**` (new Gradle WebView project), `Docs/ANDROID_BUILD.md`
 - `test/characterSystem.test.ts` (new), `test/campaignStore.test.ts` (new), `test/conditionEvaluator.test.ts`, `test/stateValidator.test.ts`, `test/storyGraph.test.ts`, `test/saveManager.test.ts`, `test/campaignPackage.test.ts`
 
 ## 3. Tests Executed & Results

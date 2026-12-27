@@ -1,0 +1,36 @@
+### 1. What Changed
+
+Created the automated GitHub Actions CI/CD workflow (`.github/workflows/build-apk.yml`) to compile and publish the Android APK directly on GitHub without requiring any local JDK, Android SDK, or Gradle installation.
+
+The workflow:
+- Triggers automatically on push or pull requests to `main`/`master`, as well as on-demand via the **Run workflow** button (`workflow_dispatch` with choice of `debug`, `release`, or `all`).
+- Runs `npm test` and `npm run lint` (`tsc --noEmit`) to ensure zero regressions before building.
+- Runs `npm run build` and `npm run android:sync` to compile the Vite web bundle and sync production assets into `android/app/src/main/assets/public/`.
+- Sets up JDK 17 (`actions/setup-java@v4`) and Gradle 8.7 (`gradle/actions/setup-gradle@v4`).
+- Bootstraps `gradle wrapper --gradle-version 8.7` if missing and builds `./gradlew assembleDebug --stacktrace` (and `./gradlew assembleRelease` when triggered).
+- Uploads `TerminusProtocol-v3.0.0-debug.apk` via `actions/upload-artifact@v4` (ready to install directly onto Android devices).
+- Updated `.gitignore` to exclude Gradle caches, Android build folders, and `.apk`/`.aab` files.
+- Updated `Docs/ANDROID_BUILD.md` and `Docs/latest_answer.md` with GitHub Actions build steps.
+
+### 2. Important Files Modified / Created
+
+- `.github/workflows/build-apk.yml` (New GitHub Actions CI/CD workflow)
+- `.gitignore` (Added `android/.gradle/`, `android/app/build/`, `build-artifacts/`, `*.apk`, `*.aab`)
+- `Docs/ANDROID_BUILD.md` (Added automated GitHub Actions instructions)
+- `Docs/latest_answer.md` (Updated delivery documentation)
+
+### 3. Tests Executed & Results
+
+- `npm test`: **48/48 passed, 0 failed** (duration: ~2.0s)
+- `npm run lint` (`tsc --noEmit`): **Passed (0 errors)**
+- `npm run build` (`vite build`): **Passed in 620ms** (`CampaignStudio` chunk: 39.15 kB, main bundle: 662.38 kB / 186.88 kB gzipped)
+- `npm run android:sync`: **Passed** (Synced 9 production assets from `dist/` → `android/app/src/main/assets/public/`)
+- AI Studio `compile_applet` & `lint_applet`: **Both succeeded with 0 errors**
+
+### 4. Commit Hash
+
+- No git repository exists in this container workspace (`fatal: not a git repository`), so no commit hash was generated.
+
+### 5. Remaining Limitations
+
+- Building the APK inside this container is unavailable because `java` and `ANDROID_HOME` are not installed in the container environment. The workflow in `.github/workflows/build-apk.yml` executes on GitHub's `ubuntu-latest` runner where JDK 17 and Android SDK 34 are fully provisioned. Once pushed to GitHub, navigate to the **Actions** tab to download your compiled APK artifact.

@@ -2,14 +2,26 @@
 
 This project includes a lightweight, offline-first Android Gradle wrapper project under `android/` powered by AndroidX `WebViewAssetLoader`. Core gameplay, local saves (`localStorage`), the offline lorebook, custom DLC campaigns, and the Campaign Studio run **100% offline** inside the APK with no server or Gemini API key required.
 
-## Prerequisites (on your build machine)
+## Automated APK Builds via GitHub Actions (Recommended)
+
+A fully automated CI/CD workflow is provided at `.github/workflows/build-apk.yml`. You do **not** need to install Java, the Android SDK, or Gradle on your local machine to get an APK:
+
+1. Push your changes to GitHub (to `main` or `master`).
+2. Go to your repository on GitHub and click the **Actions** tab.
+3. Select **Build Android APK** (or click **Run workflow** from the top right to trigger a build manually).
+4. Once the job completes, download the **TerminusProtocol-Android-APK** artifact zip from the run summary.
+5. Extract the zip and install `TerminusProtocol-v3.0.0-debug.apk` directly onto your Android device!
+
+---
+
+## Local Build Prerequisites (if building on your own machine)
 
 - **Node.js** 18+ and `npm`
 - **JDK 17** (`java -version`)
 - **Android Studio** or **Android SDK Command-Line Tools** (`ANDROID_HOME` set, API 34 platform installed)
 - **Gradle 8.7+** (either installed locally or generate the wrapper jar via `gradle wrapper`)
 
-> **Note:** In this cloud build environment, `java` and `ANDROID_HOME` are not installed, so no `gradle-wrapper.jar` binary or compiled APK was fabricated here. Follow the exact steps below on a machine with JDK 17 + Android SDK to generate a real APK.
+> **Note:** In the cloud container environment, `java` and `ANDROID_HOME` are not installed. Use the GitHub Actions workflow above or a local development machine with JDK 17 + Android SDK to generate the APK.
 
 ## Step 1: Build and Sync Web Assets
 
