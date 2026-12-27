@@ -1,30 +1,180 @@
-FIX ANDROID KOTLIN DEPENDENCY CONFLICT — GET THE APK BUILD GREEN
+PROJECT REFINEMENT — TERMINUS PROTOCOL
 
-Inspect the latest commit "30d71776ec9aed4ce798eea9853d622bb0ccb864" on "main".
+Objective: Establish the actual game experience before expanding the engine
 
-The previous CI blockers are resolved. Node installation, TypeScript validation, all 48 tests, Vite production build, asset synchronization, JDK setup, Android SDK setup, and Gradle 8.7 setup all pass.
+We have installed and tested the first Android build. The foundation works, but the application has become overcomplicated.
 
-The remaining failure occurs during "assembleDebug":
+This task is a product refinement and UX correction, not another feature expansion.
 
-Duplicate Kotlin classes are detected between:
+Inspect the entire current repository and redesign the application around a focused, mobile-first Mass Effect visual novel experience.
 
-- kotlin-stdlib 1.8.22
-- kotlin-stdlib-jdk8 1.6.21
+1. Establish the actual gameplay hierarchy
 
-Your task is to identify the exact transitive dependency introducing the older Kotlin library and resolve the version conflict properly.
+The application should have four clear layers:
 
-Requirements:
+A. Main Menu
 
-1. Inspect the complete Gradle dependency tree.
-2. Identify which AndroidX or other dependency introduces the conflicting Kotlin artifacts.
-3. Align Kotlin standard-library dependencies to compatible versions using Gradle dependency constraints, resolution rules, or an appropriate dependency upgrade.
-4. Do not blindly exclude libraries if doing so could break runtime functionality.
-5. Preserve AndroidX WebViewAssetLoader and existing Android functionality.
-6. Build both debug and release variants where possible.
-7. Verify the APK is actually generated.
-8. Preserve all previously passing web tests and checks.
-9. Update the workflow only if necessary.
-10. Commit the fix.
+- Continue.
+- New Campaign.
+- Load Game.
+- Campaign Library.
+- Settings.
+
+Do not automatically launch a campaign when the application starts.
+
+Continue should only appear as an available action when a valid save exists.
+
+B. Gameplay Screen
+
+- Cinematic background.
+- Character sprites.
+- Speaker identification.
+- Narration and dialogue.
+- Story choices.
+- A discreet menu control.
+
+The scene must occupy the majority of the available screen.
+
+C. Gameplay Menu
+Consolidate secondary systems into a compact, organized interface:
+
+- Character.
+- Inventory.
+- Missions.
+- Codex.
+- Map.
+- Save / Load.
+- Settings.
+
+Use sensible navigation, drawers or bottom sheets. Avoid stacking several independent panels and scrolling areas.
+
+D. Campaign Management
+Campaign browsing, importing, exporting and authoring must be separated from the normal gameplay interface.
+
+Campaign Studio should remain available as a development tool but must not compete with the gameplay experience.
+
+2. Simplify the dialogue experience
+
+Refactor DialogueBox.tsx.
+
+Priorities:
+
+- Make narration and character dialogue easy to read.
+- Give the scene more vertical space.
+- Reduce unnecessary borders, labels, badges and decorative elements.
+- Keep choices immediately accessible.
+- Make choice descriptions concise.
+- Provide a clear visual distinction between ordinary, special and locked choices.
+- Keep typing animation optional and allow immediate skipping.
+- Avoid unnecessary nested scrolling.
+
+Freeform actions should not occupy equal importance with authored story choices.
+
+Keep the existing choice execution and deterministic campaign engine intact.
+
+3. Refine mobile navigation
+
+The current top bar exposes too many destinations.
+
+Reduce it to:
+
+- Small application identity.
+- One unobtrusive menu/navigation control.
+
+Map, Codex, Campaigns, Studio and character information should not all occupy the primary navigation.
+
+Respect Android back navigation. Back should close the currently active overlay before exiting gameplay.
+
+Make every panel comfortable to use on narrow portrait screens.
+
+4. Separate player functionality from development functionality
+
+Campaign Studio is an authoring environment.
+
+Move it out of the primary player experience. Preserve its functionality, but make it accessible through a clearly secondary development/authoring destination.
+
+Do not remove campaign import/export or portable DLC functionality.
+
+5. Correct the Android/offline experience
+
+Inspect all network requests and server dependencies.
+
+The installed Android application must not silently behave as though the Express server or Gemini endpoint is available.
+
+Ensure:
+
+- Offline story gameplay works without a server.
+- Unavailable AI services are clearly identified.
+- No failed background requests interfere with gameplay.
+- Existing saves remain compatible.
+- Android background/resume and back-button handling remain functional.
+
+Do not present freeform actions as unrestricted natural-language gameplay when the offline parser cannot reliably interpret them.
+
+6. Improve the visual direction
+
+Preserve the Mass Effect identity, but reduce the excessive HUD treatment.
+
+Visual direction:
+
+- Cinematic science-fiction atmosphere.
+- Restrained amber/cyan accents.
+- Dark, unobtrusive surfaces.
+- Clear typography.
+- Strong visual hierarchy.
+- More breathing room.
+- Less decorative framing.
+- No unnecessary animation.
+
+The interface should feel like an immersive narrative game, not a management dashboard.
+
+7. Preserve the existing foundation
+
+Do not rewrite the campaign engine.
+
+Preserve:
+
+- Story graph and deterministic scene transitions.
+- Campaign package validation.
+- Save slots and migrations.
+- Inventory and equipment logic.
+- NPC relationship and memory systems.
+- Missions, objectives and world state.
+- Lorebook functionality.
+- Existing campaign content.
+- Android packaging and offline assets.
+
+Only change underlying systems when necessary to support the refined experience.
+
+8. Fix structural and code-quality issues
+
+Inspect:
+
+- App.tsx responsibilities and state management.
+- Duplicate or redundant lifecycle persistence.
+- Component coupling.
+- Unnecessary React renders.
+- Mobile overflow and viewport behavior.
+- Accessibility and touch targets.
+- Unused functionality and dependencies.
+- Project metadata and naming.
+
+Avoid introducing additional dependencies unless genuinely necessary.
+
+9. Verification
+
+Run the complete existing test suite and add tests for any newly changed behavior.
+
+Verify:
+
+- Main menu and campaign launching.
+- Continue and load behavior.
+- Scene transitions and choice execution.
+- Save/load compatibility.
+- Campaign selection.
+- Android back navigation.
+- Offline operation.
+- Mobile layout at narrow phone dimensions.
 
 Run:
 
@@ -34,92 +184,21 @@ npm test
 npm run build
 npm run android:sync
 
-cd android
-./gradlew dependencies
-./gradlew assembleDebug
-./gradlew assembleRelease
+Then build:
 
-Confirm the debug APK exists at:
-
-"android/app/build/outputs/apk/debug/app-debug.apk"
-
-Ensure GitHub Actions uploads the APK artifact successfully.
-
-Do not claim success until the Android build actually completes.ly occupy valuable gameplay space with panels that are only occasionally needed.
-
-The player should be able to focus on the story and bring up supporting information whenever necessary.
-
-Opening a panel should not unnecessarily reset the current scene, dialogue, scroll position, or gameplay state.
-
-Avoid stacking too many overlays. Maintain a clear navigation hierarchy and make it obvious how to return to the game.
-
-## 3. Keep the Application Lightweight
-
-Performance and resource consumption matter.
-
-- Avoid unnecessary dependencies.
-- Avoid excessive DOM rendering and unnecessary component updates.
-- Lazy-load nonessential screens and large campaign content where appropriate.
-- Keep animations subtle and efficient.
-- Avoid memory leaks and unbounded state accumulation.
-- Optimize images and other campaign assets.
-- Avoid loading the entire Campaign Studio when the player is simply playing a campaign.
-- Keep AI authoring functionality separate from the ordinary gameplay runtime.
-- Avoid background processing that drains mobile battery without a clear purpose.
-
-The application should remain responsive on ordinary Android hardware, not just modern desktop computers.
-
-## 4. Android Packaging — Gradle Build Is Required
-
-The project must have a working Android build path.
-
-Inspect the existing project to determine whether an Android wrapper or Gradle configuration already exists. Preserve and improve it where possible.
-
-If no Android build configuration exists, implement an appropriate Android packaging solution compatible with the existing React + TypeScript + Vite application. Prefer a lightweight solution such as Capacitor if appropriate rather than rewriting the application as a native Android project.
-
-Requirements:
-
-- A valid Android Gradle project.
-- Gradle wrapper included in the repository.
-- A build configuration that can produce a debug APK.
-- A release build configuration suitable for generating a signed APK or Android App Bundle.
-- Correct application ID, versioning, and Android SDK configuration.
-- Local asset packaging so installed campaigns and gameplay work offline.
-- Correct Android back-button behavior for drawers, dialogs, and navigation.
-- Safe handling of application backgrounding and resuming.
-- Persistent save behavior when the app is suspended or closed.
-
-The project must be buildable through Gradle, not merely runnable in a browser.
-
-Provide clear build commands and verify the Android build if the environment supports it.
-
-At minimum, the intended debug build command should be documented, for example:
-
-```bash
 cd android
 ./gradlew assembleDebug
-```
 
-The resulting APK should be available at the standard Gradle output location:
+Ensure the APK is generated and GitHub Actions uploads it successfully.
 
-```text
-android/app/build/outputs/apk/debug/app-debug.apk
-```
+10. Delivery
 
-Do not claim an APK was generated unless the build actually succeeded and the file exists.
+Make this a coherent refinement pass, not a sequence of unrelated tiny commits.
 
-## 5. Final UX Acceptance Criteria
+Update project documentation to explain the new application structure.
 
-Before considering the work complete, verify that:
+Commit the completed work.
 
-1. The primary gameplay screen works comfortably on a phone.
-2. Dialogue and choices are readable and easy to tap.
-3. Menus and secondary panels can be opened and dismissed easily.
-4. The main gameplay area is not permanently crowded by unnecessary interface elements.
-5. Navigation behaves correctly with Android's back button.
-6. The application handles backgrounding and resuming without losing progress.
-7. The application does not require an internet connection for ordinary gameplay.
-8. The Android Gradle project can produce a debug APK.
-9. The application remains lightweight and responsive.
+Do not add new gameplay systems, new RPG mechanics, new AI features or additional campaign content during this task.
 
-**Design principle:** The story is the main attraction. The interface should support the experience, not compete with it. Give the player space, show information when it matters, and hide everything else until it is needed.
+Success means a cleaner, more immersive, easier-to-use game — not a larger application.
